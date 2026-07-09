@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Biliardino Tracker — Classifica, badge e statistiche</title>
+<meta name="description" content="Registra le partite a biliardino, sblocca badge e guarda la classifica aggiornarsi in tempo reale." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- Canvas a tutto schermo per i coriandoli -->
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+<!-- Flash "GOL" mostrato dopo ogni vittoria registrata -->
+<div class="goal-flash" id="goal-flash" aria-hidden="true">
+  <div class="goal-flash__inner">
+    <span class="goal-flash__word">GOL</span>
+    <span class="goal-flash__team" id="goal-flash-team"></span>
+  </div>
+</div>
+
+<!-- ============================ HEADER ============================ -->
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="crest" aria-hidden="true"><i class="fa-solid fa-futbol"></i></span>
+    <div class="topbar__titles">
+      <h1>Biliardino <em>Tracker</em></h1>
+      <p id="topbar-sub">Nessuna partita registrata</p>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Sezioni">
+    <button class="tab is-active" data-view="dashboard"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></button>
+    <button class="tab" data-view="match"><i class="fa-solid fa-table-tennis-paddle-ball"></i><span>Partita</span></button>
+    <button class="tab" data-view="ranking"><i class="fa-solid fa-ranking-star"></i><span>Classifica</span></button>
+    <button class="tab" data-view="stats"><i class="fa-solid fa-chart-simple"></i><span>Statistiche</span></button>
+    <button class="tab" data-view="settings"><i class="fa-solid fa-sliders"></i><span>Impostazioni</span></button>
+  </nav>
+
+  <div class="topbar__actions">
+    <button class="icon-btn" id="sound-toggle" title="Attiva o disattiva i suoni" aria-pressed="true">
+      <i class="fa-solid fa-volume-high"></i>
+    </button>
+    <button class="icon-btn" id="theme-toggle" title="Cambia tema">
+      <i class="fa-solid fa-moon"></i>
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ============================ DASHBOARD ============================ -->
+  <section class="view is-active" id="view-dashboard">
+
+    <div class="hero">
+      <div class="hero__pitch" aria-hidden="true">
+        <span class="hero__line hero__line--mid"></span>
+        <span class="hero__circle"></span>
+      </div>
+      <div class="hero__content">
+        <p class="eyebrow">Partite totali</p>
+        <div class="hero__count" data-count id="hero-matches">0</div>
+        <p class="hero__caption" id="hero-caption">Crea due squadre e registra la prima vittoria.</p>
+      </div>
+      <div class="hero__leader" id="hero-leader" hidden>
+        <p class="eyebrow">In testa</p>
+        <p class="hero__leader-name" id="hero-leader-name">—</p>
+        <div class="progress">
+          <div class="progress__bar" id="hero-progress-bar"></div>
+        </div>
+        <p class="hero__leader-goal" id="hero-progress-label">—</p>
+      </div>
+    </div>
+
+    <div class="grid grid--4">
+      <article class="card stat">
+        <span class="stat__icon"><i class="fa-solid fa-trophy"></i></span>
+        <p class="stat__label">Squadra migliore</p>
+        <p class="stat__value" id="stat-best">—</p>
+        <p class="stat__meta" id="stat-best-meta">Nessuna vittoria</p>
+      </article>
+      <article class="card stat">
+        <span class="stat__icon"><i class="fa-solid fa-percent"></i></span>
+        <p class="stat__label">Miglior win rate</p>
+        <p class="stat__value" id="stat-rate">—</p>
+        <p class="stat__meta" id="stat-rate-meta">Nessuna vittoria</p>
+      </article>
+      <article class="card stat">
+        <span class="stat__icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+        <p class="stat__label">Ultima partita</p>
+        <p class="stat__value" id="stat-last">—</p>
+        <p class="stat__meta" id="stat-last-meta">Nessuna partita</p>
+      </article>
+      <article class="card stat">
+        <span class="stat__icon stat__icon--gold"><i class="fa-solid fa-medal"></i></span>
+        <p class="stat__label">Badge sbloccati</p>
+        <p class="stat__value" data-count id="stat-badges">0</p>
+        <p class="stat__meta">su <span id="stat-badges-total">78</span> disponibili</p>
+      </article>
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <h2>Bacheca badge</h2>
+        <p class="card__hint">Ogni squadra sblocca i propri traguardi</p>
+      </div>
+      <div id="badge-wall" class="badge-wall"></div>
+    </div>
+  </section>
+
+  <!-- ============================ PARTITA ============================ -->
+  <section class="view" id="view-match">
+    <div class="card">
+      <div class="card__head">
+        <h2>Scegli la squadra rossa</h2>
+        <p class="card__hint">Seleziona due giocatori: gli altri due formano la squadra blu.</p>
+      </div>
+
+      <!-- Signature: la stecca del biliardino con gli omini -->
+      <div class="rod" id="rod" role="group" aria-label="Giocatori"></div>
+
+      <button class="ghost-btn" id="clear-selection" hidden>
+        <i class="fa-solid fa-rotate-left"></i> Ricomincia la selezione
+      </button>
+    </div>
+
+    <div class="matchup" id="matchup" hidden>
+      <div class="side side--red">
+        <p class="side__tag">Squadra rossa</p>
+        <p class="side__names" id="red-names">—</p>
+        <p class="side__record" id="red-record">0 vinte · 0 perse</p>
+        <button class="win-btn win-btn--red" id="win-red">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Vince la rossa</span>
+        </button>
+      </div>
+
+      <div class="side__vs" aria-hidden="true"><span>VS</span></div>
+
+      <div class="side side--blue">
+        <p class="side__tag">Squadra blu</p>
+        <p class="side__names" id="blue-names">—</p>
+        <p class="side__record" id="blue-record">0 vinte · 0 perse</p>
+        <button class="win-btn win-btn--blue" id="win-blue">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Vince la blu</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card" id="recent-card">
+      <div class="card__head">
+        <h2>Ultime partite</h2>
+        <p class="card__hint">Le dieci più recenti</p>
+      </div>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </section>
+
+  <!-- ============================ CLASSIFICA ============================ -->
+  <section class="view" id="view-ranking">
+    <div class="card">
+      <div class="card__head card__head--tools">
+        <div>
+          <h2>Classifica</h2>
+          <p class="card__hint">Tutte e sei le coppie possibili</p>
+        </div>
+        <div class="tools">
+          <label class="field">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="search" placeholder="Cerca un giocatore" aria-label="Cerca un giocatore" />
+          </label>
+          <label class="field field--select">
+            <i class="fa-solid fa-arrow-down-wide-short"></i>
+            <select id="sort" aria-label="Ordina la classifica">
+              <option value="wins">Vittorie</option>
+              <option value="rate">Win rate</option>
+              <option value="matches">Partite giocate</option>
+              <option value="streak">Miglior serie</option>
+              <option value="badges">Badge</option>
+            </select>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="only-played" />
+            <span>Solo chi ha giocato</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="table" id="table" role="table" aria-label="Classifica squadre">
+        <div class="table__head" role="row">
+          <span role="columnheader">#</span>
+          <span role="columnheader">Squadra</span>
+          <span role="columnheader">V</span>
+          <span role="columnheader">S</span>
+          <span role="columnheader">Win rate</span>
+          <span role="columnheader">Badge</span>
+        </div>
+        <div id="rows"></div>
+      </div>
+      <p class="empty" id="ranking-empty" hidden>Nessuna squadra corrisponde alla ricerca.</p>
+    </div>
+  </section>
+
+  <!-- ============================ STATISTICHE ============================ -->
+  <section class="view" id="view-stats">
+    <div class="grid grid--2">
+      <article class="card chart-card">
+        <div class="card__head"><h2>Divisione delle vittorie</h2></div>
+        <div class="chart-box"><canvas id="chart-pie"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <div class="card__head"><h2>Vinte contro perse</h2></div>
+        <div class="chart-box"><canvas id="chart-bar"></canvas></div>
+      </article>
+    </div>
+    <article class="card chart-card">
+      <div class="card__head">
+        <h2>Vittorie accumulate</h2>
+        <p class="card__hint">Partita dopo partita</p>
+      </div>
+      <div class="chart-box chart-box--tall"><canvas id="chart-line"></canvas></div>
+    </article>
+    <p class="empty" id="stats-empty">I grafici compaiono dopo la prima partita registrata.</p>
+  </section>
+
+  <!-- ============================ IMPOSTAZIONI ============================ -->
+  <section class="view" id="view-settings">
+    <div class="grid grid--2">
+      <article class="card">
+        <div class="card__head">
+          <h2>Salva una copia</h2>
+          <p class="card__hint">Scarica tutte le partite in un file JSON</p>
+        </div>
+        <button class="ghost-btn" id="export"><i class="fa-solid fa-file-arrow-down"></i> Esporta JSON</button>
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <h2>Ripristina da un file</h2>
+          <p class="card__hint">Sostituisce le partite attuali con quelle del file</p>
+        </div>
+        <button class="ghost-btn" id="import-trigger"><i class="fa-solid fa-file-arrow-up"></i> Importa JSON</button>
+        <input type="file" id="import" accept="application/json,.json" hidden />
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <h2>Aspetto e suoni</h2>
+          <p class="card__hint">Le preferenze restano su questo dispositivo</p>
+        </div>
+        <div class="setting-row">
+          <span>Tema scuro</span>
+          <label class="toggle"><input type="checkbox" id="theme-switch" checked /><span></span></label>
+        </div>
+        <div class="setting-row">
+          <span>Effetti audio</span>
+          <label class="toggle"><input type="checkbox" id="sound-switch" checked /><span></span></label>
+        </div>
+      </article>
+
+      <article class="card card--danger">
+        <div class="card__head">
+          <h2>Cancella tutto</h2>
+          <p class="card__hint">Elimina partite, badge e classifica. Non si può annullare.</p>
+        </div>
+        <button class="danger-btn" id="reset"><i class="fa-solid fa-trash-can"></i> Azzera le statistiche</button>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Biliardino Tracker</span>
+  <span id="foot-count">0 partite · 0 badge</span>
+</footer>
+
+<!-- ============================ MODALI ============================ -->
+<div class="modal" id="modal-reset" hidden>
+  <div class="modal__box">
+    <span class="modal__icon modal__icon--danger"><i class="fa-solid fa-triangle-exclamation"></i></span>
+    <h3>Azzerare tutte le statistiche?</h3>
+    <p>Perderai <strong id="reset-count">0 partite</strong> e tutti i badge sbloccati. Esporta prima un JSON se vuoi conservarle.</p>
+    <div class="modal__actions">
+      <button class="ghost-btn" data-close>Annulla</button>
+      <button class="danger-btn" id="reset-confirm">Azzera tutto</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal modal--badge" id="modal-badge" hidden>
+  <div class="modal__box modal__box--badge">
+    <p class="eyebrow eyebrow--gold">Badge sbloccato</p>
+    <div class="badge-hero" id="badge-hero-icon">🥉</div>
+    <h3 id="badge-hero-name">Badge</h3>
+    <p id="badge-hero-desc">Descrizione</p>
+    <p class="badge-hero__team" id="badge-hero-team">Squadra</p>
+    <div class="modal__actions">
+      <button class="gold-btn" data-close id="badge-next">Continua</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

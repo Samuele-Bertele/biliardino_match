@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Biliardino Tracker — Classifica, badge e statistiche</title>
+<meta name="description" content="Registra le partite a biliardino, sblocca badge e guarda la classifica aggiornarsi in tempo reale." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<style>
+/* =====================================================================
+   BILIARDINO TRACKER — style.css
+   Palette presa dal campo vero: rosso, blu, verde prato, nero, oro.
+   Struttura: token -> reset -> layout -> componenti -> animazioni -> media query
+   ===================================================================== */
+
+/* ------------------------------ 1. Token ------------------------------ */
+:root {
+  --red: #e53935;
+  --red-soft: rgba(229, 57, 53, 0.16);
+  --blue: #1e88e5;
+  --blue-soft: rgba(30, 136, 229, 0.16);
+  --grass: #1b5e20;
+  --gold: #f5c542;
+  --gold-deep: #b98b12;
+
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 24px;
+  --radius-xl: 32px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 0.18s var(--ease);
+  --slow: 0.5s var(--ease);
+
+  --font-display: "Anton", "Arial Black", sans-serif;
+  --font-body: "Outfit", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --shadow-s: 0 2px 8px rgba(0, 0, 0, 0.18);
+  --shadow-m: 0 18px 40px -20px rgba(0, 0, 0, 0.55);
+  --shadow-l: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
+}
+
+/* Tema scuro (predefinito): spogliatoio a luci spente */
+[data-theme="dark"] {
+  --bg: #07100a;
+  --bg-2: #0b1a10;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-2: rgba(255, 255, 255, 0.075);
+  --stroke: rgba(255, 255, 255, 0.09);
+  --stroke-strong: rgba(255, 255, 255, 0.16);
+  --text: #eef3ee;
+  --text-dim: #9aa79d;
+  --grass-line: rgba(255, 255, 255, 0.05);
+}
+
+/* Tema chiaro: campo a mezzogiorno */
+[data-theme="light"] {
+  --bg: #f2f5f1;
+  --bg-2: #e6ebe4;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-2: rgba(255, 255, 255, 0.92);
+  --stroke: rgba(12, 30, 18, 0.1);
+  --stroke-strong: rgba(12, 30, 18, 0.2);
+  --text: #0f1c13;
+  --text-dim: #5a6b5f;
+  --grass-line: rgba(27, 94, 32, 0.06);
+}
+
+/* ------------------------------ 2. Reset ------------------------------ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-body);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 700px at 15% -10%, rgba(229, 57, 53, 0.14), transparent 60%),
+    radial-gradient(1100px 700px at 90% 0%, rgba(30, 136, 229, 0.14), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  background-attachment: fixed;
+  transition: background 0.4s var(--ease), color 0.4s var(--ease);
+  overflow-x: hidden;
+}
+
+/* Righe del prato, appena percettibili */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 68px, var(--grass-line) 68px 136px);
+  z-index: 0;
+}
+
+img, svg { display: block; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; }
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
+
+.eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.eyebrow--gold { color: var(--gold); }
+
+/* ------------------------------ 3. Header ------------------------------ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px clamp(16px, 3vw, 32px);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.topbar__brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.crest {
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border-radius: 14px;
+  font-size: 1.1rem;
+  color: #fff;
+  background: linear-gradient(140deg, var(--red), #7c1210 55%, var(--blue));
+  box-shadow: var(--shadow-s), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.topbar__titles h1 {
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.topbar__titles h1 em { font-style: normal; color: var(--gold); }
+.topbar__titles p { font-size: 0.78rem; color: var(--text-dim); margin-top: 3px; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+}
+
+.tab {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  transition: color var(--fast), background var(--fast), transform var(--fast);
+}
+.tab:hover { color: var(--text); transform: translateY(-1px); }
+.tab.is-active {
+  color: var(--text);
+  background: var(--glass-2);
+  border: 1px solid var(--stroke-strong);
+  padding: 8px 15px;
+}
+.tab i { font-size: 0.82rem; }
+
+.topbar__actions { display: flex; gap: 8px; }
+
+.icon-btn {
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  color: var(--text-dim);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  transition: all var(--fast);
+}
+.icon-btn:hover { color: var(--text); transform: translateY(-2px); box-shadow: var(--shadow-s); }
+.icon-btn.is-off { color: var(--red); }
+
+/* ------------------------------ 4. Layout ------------------------------ */
+.shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 40px) clamp(16px, 3vw, 32px) 80px;
+}
+
+.view { display: none; }
+.view.is-active { display: grid; gap: 20px; animation: viewIn 0.45s var(--ease); }
+
+.grid { display: grid; gap: 20px; }
+.grid--2 { grid-template-columns: repeat(2, 1fr); }
+.grid--4 { grid-template-columns: repeat(4, 1fr); }
+
+.card {
+  position: relative;
+  padding: 24px;
+  border-radius: var(--radius-l);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-m);
+  transition: transform var(--slow), border-color var(--fast);
+}
+.card:hover { border-color: var(--stroke-strong); }
+.card--danger { border-color: rgba(229, 57, 53, 0.35); }
+
+.card__head { margin-bottom: 18px; }
+.card__head h2 { font-size: 1.05rem; }
+.card__hint { font-size: 0.82rem; color: var(--text-dim); margin-top: 4px; }
+.card__head--tools {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 16px; flex-wrap: wrap;
+}
+
+.empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+/* ------------------------------ 5. Hero ------------------------------ */
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  align-items: center;
+  padding: clamp(28px, 4vw, 48px);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--stroke);
+  background:
+    linear-gradient(135deg, rgba(27, 94, 32, 0.55), rgba(7, 20, 12, 0.35)),
+    var(--glass);
+  box-shadow: var(--shadow-l);
+}
+
+.hero__pitch {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background: repeating-linear-gradient(90deg, transparent 0 40px, rgba(255, 255, 255, 0.028) 40px 80px);
+}
+.hero__line--mid {
+  position: absolute; top: 0; bottom: 0; left: 50%;
+  width: 1px; background: rgba(255, 255, 255, 0.14);
+}
+.hero__circle {
+  position: absolute; top: 50%; left: 50%;
+  width: 200px; height: 200px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+}
+
+.hero__content, .hero__leader { position: relative; z-index: 1; }
+
+.hero__count {
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 12vw, 8.5rem);
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  margin: 8px 0 12px;
+}
+[data-theme="light"] .hero__count { color: #fff; }
+[data-theme="light"] .hero .eyebrow,
+[data-theme="light"] .hero__caption,
+[data-theme="light"] .hero__leader-goal { color: rgba(255, 255, 255, 0.78); }
+[data-theme="light"] .hero__leader-name { color: #fff; }
+
+.hero__caption { color: var(--text-dim); max-width: 34ch; font-size: 0.95rem; }
+
+.hero__leader {
+  padding: 20px;
+  border-radius: var(--radius-m);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.hero__leader-name {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 10px 0 16px;
+  color: #fff;
+}
+.hero__leader-goal { font-size: 0.78rem; color: var(--text-dim); margin-top: 10px; }
+
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.progress__bar {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold));
+  box-shadow: 0 0 18px rgba(245, 197, 66, 0.5);
+  transition: width 0.9s var(--ease);
+}
+
+/* ------------------------------ 6. Stat card ------------------------------ */
+.stat { display: grid; gap: 6px; }
+.stat__icon {
+  display: grid; place-items: center;
+  width: 38px; height: 38px;
+  margin-bottom: 8px;
+  border-radius: 11px;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--glass-2);
+  border: 1px solid var(--stroke);
+}
+.stat__icon--gold { color: var(--gold); border-color: rgba(245, 197, 66, 0.35); }
+.stat__label { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+.stat__value {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+.stat__meta { font-size: 0.8rem; color: var(--text-dim); }
+
+/* ------------------------------ 7. Stecca giocatori (signature) ------------------------------ */
+.rod {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  padding: 46px 12px 12px;
+}
+/* la barra metallica orizzontale che attraversa gli omini */
+.rod::before {
+  content: "";
+  position: absolute;
+  left: -8px; right: -8px; top: 62px;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #d7dbdc, #6e7678 55%, #2e3435);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.pawn {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px 10px 16px;
+  border-radius: var(--radius-m);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  transition: transform 0.35s var(--ease), border-color var(--fast), background var(--fast);
+}
+.pawn:hover { transform: translateY(-4px); border-color: var(--stroke-strong); }
+.pawn.is-picked {
+  background: var(--red-soft);
+  border-color: rgba(229, 57, 53, 0.6);
+  transform: translateY(-6px) rotate(-1.2deg);
+}
+.pawn.is-auto {
+  background: var(--blue-soft);
+  border-color: rgba(30, 136, 229, 0.5);
+  transform: translateY(-2px);
+}
+.pawn:disabled { cursor: default; }
+
+.pawn__figure {
+  width: 54px; height: 54px;
+  display: grid; place-items: center;
+  border-radius: 14px 14px 20px 20px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #fff;
+  background: linear-gradient(180deg, #3a4642, #1d2622);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), var(--shadow-s);
+  transition: background 0.35s var(--ease);
+}
+.pawn.is-picked .pawn__figure { background: linear-gradient(180deg, #ff5f5b, #a3201d); }
+.pawn.is-auto .pawn__figure { background: linear-gradient(180deg, #55a8f0, #145a99); }
+
+.pawn__name { font-weight: 600; font-size: 0.95rem; }
+.pawn__role { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
+
+/* ------------------------------ 8. Matchup ------------------------------ */
+.matchup {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: 18px;
+  animation: viewIn 0.45s var(--ease);
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 26px;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-m);
+}
+.side--red { border-top: 3px solid var(--red); }
+.side--blue { border-top: 3px solid var(--blue); }
+
+.side__tag { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
+.side--red .side__tag { color: var(--red); }
+.side--blue .side__tag { color: var(--blue); }
+.side__names {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  margin: 6px 0 2px;
+}
+.side__record { font-size: 0.82rem; color: var(--text-dim); font-family: var(--font-mono); }
+
+.side__vs { display: grid; place-items: center; }
+.side__vs span {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+}
+
+.win-btn {
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 20px;
+  border-radius: var(--radius-m);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow-m), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.16s var(--ease), box-shadow var(--fast), filter var(--fast);
+}
+.win-btn--red { background: linear-gradient(140deg, #ff5b57, #b3221f); }
+.win-btn--blue { background: linear-gradient(140deg, #56a9ef, #14508c); }
+.win-btn:hover { transform: translateY(-3px) scale(1.012); filter: saturate(115%); }
+.win-btn:active { transform: translateY(1px) scale(0.985); }
+.win-btn::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255, 255, 255, 0.35), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.win-btn:hover::after { opacity: 1; }
+
+/* ------------------------------ 9. Feed ------------------------------ */
+.feed { list-style: none; display: grid; gap: 8px; }
+.feed li {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  font-size: 0.88rem;
+  animation: rowIn 0.4s var(--ease);
+}
+.feed .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.feed .dot--red { background: var(--red); box-shadow: 0 0 12px var(--red); }
+.feed .dot--blue { background: var(--blue); box-shadow: 0 0 12px var(--blue); }
+.feed .feed__when { margin-left: auto; color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; }
+.feed strong { font-weight: 600; }
+
+/* ------------------------------ 10. Tabella classifica ------------------------------ */
+.table { display: grid; gap: 8px; }
+.table__head, .row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 2.4fr) 60px 60px 110px minmax(0, 1.3fr);
+  align-items: center;
+  gap: 12px;
+}
+.table__head {
+  padding: 0 16px 10px;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--stroke);
+}
+
+.row {
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  transition: border-color var(--fast), background var(--fast), transform var(--fast);
+}
+.row:hover { transform: translateX(3px); border-color: var(--stroke-strong); }
+.row--leader {
+  background: linear-gradient(90deg, rgba(245, 197, 66, 0.12), var(--glass) 55%);
+  border-color: rgba(245, 197, 66, 0.35);
+}
+.row--dim { opacity: 0.55; }
+
+.row__pos {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+.row--leader .row__pos { color: var(--gold); }
+
+.row__team { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.row__chip { width: 6px; height: 30px; border-radius: 999px; flex: none; }
+.row__names { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row__streak { font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-mono); }
+
+.row__num { font-family: var(--font-mono); font-weight: 700; }
+.row__num--w { color: var(--gold); }
+
+.row__rate { display: grid; gap: 5px; }
+.row__rate span { font-family: var(--font-mono); font-size: 0.78rem; }
+.rate-bar { height: 5px; border-radius: 999px; background: rgba(128, 128, 128, 0.22); overflow: hidden; }
+.rate-bar i { display: block; height: 100%; border-radius: 999px; transition: width 0.8s var(--ease); }
+
+.row__badges { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.pill {
+  display: grid; place-items: center;
+  width: 28px; height: 28px;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  background: rgba(245, 197, 66, 0.1);
+  border: 1px solid rgba(245, 197, 66, 0.28);
+  transition: transform var(--fast);
+}
+.pill:hover { transform: translateY(-2px) scale(1.08); }
+.row__badges .none { font-size: 0.75rem; color: var(--text-dim); }
+
+/* ------------------------------ 11. Bacheca badge ------------------------------ */
+.badge-wall { display: grid; gap: 16px; }
+.badge-group {
+  padding: 16px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+}
+.badge-group__title {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 600; font-size: 0.9rem; margin-bottom: 12px;
+}
+.badge-group__title .row__chip { height: 18px; }
+.badge-group__count { margin-left: auto; font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-dim); }
+.badge-list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.badge-chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  border: 1px solid var(--stroke);
+  background: var(--glass-2);
+  transition: transform var(--fast);
+}
+.badge-chip:hover { transform: translateY(-2px); }
+.badge-chip.is-locked { opacity: 0.32; filter: grayscale(1); }
+.badge-chip.is-new { animation: badgePop 0.7s var(--ease); }
+.badge-chip:not(.is-locked) {
+  border-color: rgba(245, 197, 66, 0.35);
+  box-shadow: 0 0 22px -10px var(--gold);
+}
+.badge-chip__icon { font-size: 1rem; }
+
+/* ------------------------------ 12. Controlli ------------------------------ */
+.tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.field {
+  display: flex; align-items: center; gap: 9px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  color: var(--text-dim);
+  transition: border-color var(--fast);
+}
+.field:focus-within { border-color: var(--stroke-strong); }
+.field input, .field select {
+  background: none; border: none; outline: none;
+  font-size: 0.86rem; color: var(--text); min-width: 130px;
+}
+.field select { cursor: pointer; }
+.field select option { background: #10201a; color: #fff; }
+[data-theme="light"] .field select option { background: #fff; color: #10201a; }
+
+.switch { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text-dim); cursor: pointer; }
+.switch input { accent-color: var(--gold); width: 16px; height: 16px; }
+
+.ghost-btn, .danger-btn, .gold-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 13px 20px;
+  border-radius: var(--radius-s);
+  font-weight: 600; font-size: 0.88rem;
+  border: 1px solid var(--stroke-strong);
+  background: var(--glass-2);
+  transition: transform var(--fast), background var(--fast), box-shadow var(--fast);
+}
+.ghost-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-s); }
+.danger-btn { color: #fff; background: linear-gradient(140deg, #ef4b47, #a51f1c); border-color: transparent; }
+.danger-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -14px var(--red); }
+.gold-btn { color: #1a1405; background: linear-gradient(140deg, var(--gold), var(--gold-deep)); border-color: transparent; }
+.gold-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -14px var(--gold); }
+
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--stroke);
+  font-size: 0.9rem;
+}
+.setting-row:first-of-type { border-top: none; }
+
+.toggle { position: relative; width: 46px; height: 26px; flex: none; cursor: pointer; }
+.toggle input { position: absolute; opacity: 0; inset: 0; }
+.toggle span {
+  position: absolute; inset: 0;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.3);
+  transition: background var(--fast);
+}
+.toggle span::after {
+  content: ""; position: absolute;
+  top: 3px; left: 3px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow-s);
+  transition: transform var(--fast);
+}
+.toggle input:checked + span { background: linear-gradient(90deg, var(--grass), #2e7d32); }
+.toggle input:checked + span::after { transform: translateX(20px); }
+.toggle input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* ------------------------------ 13. Grafici ------------------------------ */
+.chart-card.is-hidden, #stats-empty.is-hidden { display: none; }
+.chart-box { position: relative; height: 300px; }
+.chart-box--tall { height: 360px; }
+
+/* ------------------------------ 14. Modali ------------------------------ */
+.modal {
+  position: fixed; inset: 0; z-index: 90;
+  display: grid; place-items: center;
+  padding: 20px;
+  background: rgba(2, 8, 5, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fade 0.25s var(--ease);
+}
+.modal[hidden] { display: none; }
+
+.modal__box {
+  width: min(440px, 100%);
+  padding: 32px;
+  text-align: center;
+  border-radius: var(--radius-l);
+  background: var(--bg-2);
+  border: 1px solid var(--stroke-strong);
+  box-shadow: var(--shadow-l);
+  animation: modalIn 0.4s var(--ease);
+}
+.modal__box h3 { font-size: 1.25rem; margin-bottom: 10px; }
+.modal__box p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.6; }
+.modal__icon {
+  display: grid; place-items: center;
+  width: 56px; height: 56px; margin: 0 auto 18px;
+  border-radius: 18px; font-size: 1.3rem;
+}
+.modal__icon--danger { color: var(--red); background: var(--red-soft); }
+.modal__actions { display: flex; gap: 10px; justify-content: center; margin-top: 26px; }
+
+.modal__box--badge {
+  border-color: rgba(245, 197, 66, 0.45);
+  box-shadow: 0 0 120px -40px var(--gold), var(--shadow-l);
+}
+.badge-hero {
+  font-size: 4.6rem;
+  line-height: 1;
+  margin: 18px 0 14px;
+  filter: drop-shadow(0 12px 30px rgba(245, 197, 66, 0.45));
+  animation: badgeHero 0.9s var(--ease);
+}
+.badge-hero__team {
+  margin-top: 14px;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+/* ------------------------------ 15. Toast ------------------------------ */
+.toasts {
+  position: fixed; right: 20px; bottom: 20px; z-index: 95;
+  display: grid; gap: 10px; justify-items: end;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 18px;
+  border-radius: var(--radius-s);
+  font-size: 0.86rem;
+  background: var(--bg-2);
+  border: 1px solid var(--stroke-strong);
+  box-shadow: var(--shadow-m);
+  animation: toastIn 0.35s var(--ease);
+}
+.toast.is-out { animation: toastOut 0.3s var(--ease) forwards; }
+.toast i { color: var(--gold); }
+
+/* ------------------------------ 16. Flash GOL + coriandoli ------------------------------ */
+#confetti-canvas {
+  position: fixed; inset: 0; z-index: 100;
+  pointer-events: none;
+}
+
+.goal-flash {
+  position: fixed; inset: 0; z-index: 85;
+  display: grid; place-items: center;
+  pointer-events: none;
+  opacity: 0;
+}
+.goal-flash.is-on { animation: goalFlash 1.05s var(--ease); }
+.goal-flash__inner { text-align: center; }
+.goal-flash__word {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 16vw, 11rem);
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-shadow: 0 0 80px currentColor;
+}
+.goal-flash__team {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 3vw, 1.7rem);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #fff;
+  opacity: 0.85;
+}
+.goal-flash--red { background: radial-gradient(circle, rgba(229, 57, 53, 0.32), transparent 62%); }
+.goal-flash--blue { background: radial-gradient(circle, rgba(30, 136, 229, 0.32), transparent 62%); }
+
+/* ------------------------------ 17. Footer ------------------------------ */
+.foot {
+  position: relative; z-index: 1;
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 22px clamp(16px, 3vw, 32px) 40px;
+  border-top: 1px solid var(--stroke);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+}
+
+/* ------------------------------ 18. Animazioni ------------------------------ */
+@keyframes viewIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes rowIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes toastOut { to { opacity: 0; transform: translateX(40px); } }
+@keyframes badgePop {
+  0% { transform: scale(0.7); }
+  55% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+@keyframes badgeHero {
+  0% { transform: scale(0.3) rotate(-18deg); opacity: 0; }
+  60% { transform: scale(1.15) rotate(6deg); opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes goalFlash {
+  0% { opacity: 0; transform: scale(1.25); }
+  18% { opacity: 1; transform: scale(1); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.96); }
+}
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.bump { animation: bump 0.45s var(--ease); }
+
+/* Le righe della classifica si spostano con la tecnica FLIP: vedi script.js */
+.row.is-moving { z-index: 2; box-shadow: var(--shadow-m); }
+
+/* ------------------------------ 19. Responsive ------------------------------ */
+@media (max-width: 1080px) {
+  .grid--4 { grid-template-columns: repeat(2, 1fr); }
+  .tabs { order: 3; width: 100%; overflow-x: auto; justify-content: flex-start; }
+  .topbar { flex-wrap: wrap; }
+  .topbar__actions { margin-left: auto; }
+}
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; }
+  .grid--2 { grid-template-columns: 1fr; }
+  .matchup { grid-template-columns: 1fr; }
+  .side__vs { padding: 4px 0; }
+  .table__head { display: none; }
+  .row {
+    grid-template-columns: 44px 1fr auto;
+    grid-template-areas:
+      "pos team badges"
+      "pos rate rate";
+    row-gap: 10px;
+  }
+  .row__pos { grid-area: pos; }
+  .row__team { grid-area: team; }
+  .row__badges { grid-area: badges; }
+  .row__rate { grid-area: rate; }
+  .row__num { display: none; }
+  .row:hover { transform: none; }
+}
+
+@media (max-width: 620px) {
+  .tab span { display: none; }
+  .tab { padding: 10px 14px; }
+  .tab.is-active { padding: 9px 13px; }
+  .rod { grid-template-columns: repeat(2, 1fr); padding-top: 12px; }
+  .rod::before { display: none; }
+  .tools { width: 100%; }
+  .field { flex: 1; }
+  .toasts { left: 16px; right: 16px; justify-items: stretch; }
+}
+
+/* ------------------------------ 20. Accessibilità ------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<!-- Canvas a tutto schermo per i coriandoli -->
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+<!-- Flash "GOL" mostrato dopo ogni vittoria registrata -->
+<div class="goal-flash" id="goal-flash" aria-hidden="true">
+  <div class="goal-flash__inner">
+    <span class="goal-flash__word">GOL</span>
+    <span class="goal-flash__team" id="goal-flash-team"></span>
+  </div>
+</div>
+
+<!-- ============================ HEADER ============================ -->
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="crest" aria-hidden="true"><i class="fa-solid fa-futbol"></i></span>
+    <div class="topbar__titles">
+      <h1>Biliardino <em>Tracker</em></h1>
+      <p id="topbar-sub">Nessuna partita registrata</p>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Sezioni">
+    <button class="tab is-active" data-view="dashboard"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></button>
+    <button class="tab" data-view="match"><i class="fa-solid fa-table-tennis-paddle-ball"></i><span>Partita</span></button>
+    <button class="tab" data-view="ranking"><i class="fa-solid fa-ranking-star"></i><span>Classifica</span></button>
+    <button class="tab" data-view="stats"><i class="fa-solid fa-chart-simple"></i><span>Statistiche</span></button>
+    <button class="tab" data-view="settings"><i class="fa-solid fa-sliders"></i><span>Impostazioni</span></button>
+  </nav>
+
+  <div class="topbar__actions">
+    <button class="icon-btn" id="sound-toggle" title="Attiva o disattiva i suoni" aria-pressed="true">
+      <i class="fa-solid fa-volume-high"></i>
+    </button>
+    <button class="icon-btn" id="theme-toggle" title="Cambia tema">
+      <i class="fa-solid fa-moon"></i>
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ============================ DASHBOARD ============================ -->
+  <section class="view is-active" id="view-dashboard">
+
+    <div class="hero">
+      <div class="hero__pitch" aria-hidden="true">
+        <span class="hero__line hero__line--mid"></span>
+        <span class="hero__circle"></span>
+      </div>
+      <div class="hero__content">
+        <p class="eyebrow">Partite totali</p>
+        <div class="hero__count" data-count id="hero-matches">0</div>
+        <p class="hero__caption" id="hero-caption">Crea due squadre e registra la prima vittoria.</p>
+      </div>
+      <div class="hero__leader" id="hero-leader" hidden>
+        <p class="eyebrow">In testa</p>
+        <p class="hero__leader-name" id="hero-leader-name">—</p>
+        <div class="progress">
+          <div class="progress__bar" id="hero-progress-bar"></div>
+        </div>
+        <p class="hero__leader-goal" id="hero-progress-label">—</p>
+      </div>
+    </div>
+
+    <div class="grid grid--4">
+      <article class="card stat">
+        <span class="stat__icon"><i class="fa-solid fa-trophy"></i></span>
+        <p class="stat__label">Squadra migliore</p>
+        <p class="stat__value" id="stat-best">—</p>
+        <p class="stat__meta" id="stat-best-meta">Nessuna vittoria</p>
+      </article>
+      <article class="card stat">
+        <span class="stat__icon"><i class="fa-solid fa-percent"></i></span>
+        <p class="stat__label">Miglior win rate</p>
+        <p class="stat__value" id="stat-rate">—</p>
+        <p class="stat__meta" id="stat-rate-meta">Nessuna vittoria</p>
+      </article>
+      <article class="card stat">
+        <span class="stat__icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+        <p class="stat__label">Ultima partita</p>
+        <p class="stat__value" id="stat-last">—</p>
+        <p class="stat__meta" id="stat-last-meta">Nessuna partita</p>
+      </article>
+      <article class="card stat">
+        <span class="stat__icon stat__icon--gold"><i class="fa-solid fa-medal"></i></span>
+        <p class="stat__label">Badge sbloccati</p>
+        <p class="stat__value" data-count id="stat-badges">0</p>
+        <p class="stat__meta">su <span id="stat-badges-total">78</span> disponibili</p>
+      </article>
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <h2>Bacheca badge</h2>
+        <p class="card__hint">Ogni squadra sblocca i propri traguardi</p>
+      </div>
+      <div id="badge-wall" class="badge-wall"></div>
+    </div>
+  </section>
+
+  <!-- ============================ PARTITA ============================ -->
+  <section class="view" id="view-match">
+    <div class="card">
+      <div class="card__head">
+        <h2>Scegli la squadra rossa</h2>
+        <p class="card__hint">Seleziona due giocatori: gli altri due formano la squadra blu.</p>
+      </div>
+
+      <!-- Signature: la stecca del biliardino con gli omini -->
+      <div class="rod" id="rod" role="group" aria-label="Giocatori"></div>
+
+      <button class="ghost-btn" id="clear-selection" hidden>
+        <i class="fa-solid fa-rotate-left"></i> Ricomincia la selezione
+      </button>
+    </div>
+
+    <div class="matchup" id="matchup" hidden>
+      <div class="side side--red">
+        <p class="side__tag">Squadra rossa</p>
+        <p class="side__names" id="red-names">—</p>
+        <p class="side__record" id="red-record">0 vinte · 0 perse</p>
+        <button class="win-btn win-btn--red" id="win-red">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Vince la rossa</span>
+        </button>
+      </div>
+
+      <div class="side__vs" aria-hidden="true"><span>VS</span></div>
+
+      <div class="side side--blue">
+        <p class="side__tag">Squadra blu</p>
+        <p class="side__names" id="blue-names">—</p>
+        <p class="side__record" id="blue-record">0 vinte · 0 perse</p>
+        <button class="win-btn win-btn--blue" id="win-blue">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Vince la blu</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card" id="recent-card">
+      <div class="card__head">
+        <h2>Ultime partite</h2>
+        <p class="card__hint">Le dieci più recenti</p>
+      </div>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </section>
+
+  <!-- ============================ CLASSIFICA ============================ -->
+  <section class="view" id="view-ranking">
+    <div class="card">
+      <div class="card__head card__head--tools">
+        <div>
+          <h2>Classifica</h2>
+          <p class="card__hint">Tutte e sei le coppie possibili</p>
+        </div>
+        <div class="tools">
+          <label class="field">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="search" placeholder="Cerca un giocatore" aria-label="Cerca un giocatore" />
+          </label>
+          <label class="field field--select">
+            <i class="fa-solid fa-arrow-down-wide-short"></i>
+            <select id="sort" aria-label="Ordina la classifica">
+              <option value="wins">Vittorie</option>
+              <option value="rate">Win rate</option>
+              <option value="matches">Partite giocate</option>
+              <option value="streak">Miglior serie</option>
+              <option value="badges">Badge</option>
+            </select>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="only-played" />
+            <span>Solo chi ha giocato</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="table" id="table" role="table" aria-label="Classifica squadre">
+        <div class="table__head" role="row">
+          <span role="columnheader">#</span>
+          <span role="columnheader">Squadra</span>
+          <span role="columnheader">V</span>
+          <span role="columnheader">S</span>
+          <span role="columnheader">Win rate</span>
+          <span role="columnheader">Badge</span>
+        </div>
+        <div id="rows"></div>
+      </div>
+      <p class="empty" id="ranking-empty" hidden>Nessuna squadra corrisponde alla ricerca.</p>
+    </div>
+  </section>
+
+  <!-- ============================ STATISTICHE ============================ -->
+  <section class="view" id="view-stats">
+    <div class="grid grid--2">
+      <article class="card chart-card">
+        <div class="card__head"><h2>Divisione delle vittorie</h2></div>
+        <div class="chart-box"><canvas id="chart-pie"></canvas></div>
+      </article>
+      <article class="card chart-card">
+        <div class="card__head"><h2>Vinte contro perse</h2></div>
+        <div class="chart-box"><canvas id="chart-bar"></canvas></div>
+      </article>
+    </div>
+    <article class="card chart-card">
+      <div class="card__head">
+        <h2>Vittorie accumulate</h2>
+        <p class="card__hint">Partita dopo partita</p>
+      </div>
+      <div class="chart-box chart-box--tall"><canvas id="chart-line"></canvas></div>
+    </article>
+    <p class="empty" id="stats-empty">I grafici compaiono dopo la prima partita registrata.</p>
+  </section>
+
+  <!-- ============================ IMPOSTAZIONI ============================ -->
+  <section class="view" id="view-settings">
+    <div class="grid grid--2">
+      <article class="card">
+        <div class="card__head">
+          <h2>Salva una copia</h2>
+          <p class="card__hint">Scarica tutte le partite in un file JSON</p>
+        </div>
+        <button class="ghost-btn" id="export"><i class="fa-solid fa-file-arrow-down"></i> Esporta JSON</button>
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <h2>Ripristina da un file</h2>
+          <p class="card__hint">Sostituisce le partite attuali con quelle del file</p>
+        </div>
+        <button class="ghost-btn" id="import-trigger"><i class="fa-solid fa-file-arrow-up"></i> Importa JSON</button>
+        <input type="file" id="import" accept="application/json,.json" hidden />
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <h2>Aspetto e suoni</h2>
+          <p class="card__hint">Le preferenze restano su questo dispositivo</p>
+        </div>
+        <div class="setting-row">
+          <span>Tema scuro</span>
+          <label class="toggle"><input type="checkbox" id="theme-switch" checked /><span></span></label>
+        </div>
+        <div class="setting-row">
+          <span>Effetti audio</span>
+          <label class="toggle"><input type="checkbox" id="sound-switch" checked /><span></span></label>
+        </div>
+      </article>
+
+      <article class="card card--danger">
+        <div class="card__head">
+          <h2>Cancella tutto</h2>
+          <p class="card__hint">Elimina partite, badge e classifica. Non si può annullare.</p>
+        </div>
+        <button class="danger-btn" id="reset"><i class="fa-solid fa-trash-can"></i> Azzera le statistiche</button>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Biliardino Tracker</span>
+  <span id="foot-count">0 partite · 0 badge</span>
+</footer>
+
+<!-- ============================ MODALI ============================ -->
+<div class="modal" id="modal-reset" hidden>
+  <div class="modal__box">
+    <span class="modal__icon modal__icon--danger"><i class="fa-solid fa-triangle-exclamation"></i></span>
+    <h3>Azzerare tutte le statistiche?</h3>
+    <p>Perderai <strong id="reset-count">0 partite</strong> e tutti i badge sbloccati. Esporta prima un JSON se vuoi conservarle.</p>
+    <div class="modal__actions">
+      <button class="ghost-btn" data-close>Annulla</button>
+      <button class="danger-btn" id="reset-confirm">Azzera tutto</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal modal--badge" id="modal-badge" hidden>
+  <div class="modal__box modal__box--badge">
+    <p class="eyebrow eyebrow--gold">Badge sbloccato</p>
+    <div class="badge-hero" id="badge-hero-icon">🥉</div>
+    <h3 id="badge-hero-name">Badge</h3>
+    <p id="badge-hero-desc">Descrizione</p>
+    <p class="badge-hero__team" id="badge-hero-team">Squadra</p>
+    <div class="modal__actions">
+      <button class="gold-btn" data-close id="badge-next">Continua</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* =====================================================================
+   BILIARDINO TRACKER — script.js
+   Vanilla JS. Nessun framework.
+
+   Idea chiave: nel salvataggio vive SOLO l'elenco delle partite.
+   Vittorie, sconfitte, serie, badge e classifica vengono ricalcolati
+   ogni volta da quell'elenco. Un'unica fonte di verità, zero disallineamenti.
+   ===================================================================== */
+
+(() => {
+  "use strict";
+
+  /* ============================ 1. Costanti ============================ */
+
+  const PLAYERS = ["Samuele", "Bruno", "Stefano", "Manuel"];
+
+  // Numero di maglia: puro colore, ma rende gli omini riconoscibili.
+  const SHIRT = { Samuele: "10", Bruno: "7", Stefano: "4", Manuel: "9" };
+  const ROLE = { Samuele: "Attacco", Bruno: "Centro", Stefano: "Difesa", Manuel: "Portiere" };
+
+  const STORAGE_KEY = "biliardino-tracker-v1";
+  const MIN_MATCHES_FOR_DOMINANCE = 5; // 1-0 non è "Leggenda"
+
+  /** Identificativo stabile di una coppia: nomi ordinati alfabeticamente. */
+  const teamId = (a, b) => [a, b].sort().join(" & ");
+  const membersOf = (id) => id.split(" & ");
+
+  /** Le 6 coppie possibili con quattro giocatori. */
+  const TEAMS = (() => {
+    const out = [];
+    for (let i = 0; i < PLAYERS.length; i++)
+      for (let j = i + 1; j < PLAYERS.length; j++) out.push(teamId(PLAYERS[i], PLAYERS[j]));
+    return out.sort();
+  })();
+
+  /** L'avversaria di una coppia: gli altri due giocatori. Sempre una sola. */
+  const rivalOf = (id) => {
+    const inTeam = membersOf(id);
+    const rest = PLAYERS.filter((p) => !inTeam.includes(p));
+    return teamId(rest[0], rest[1]);
+  };
+
+  const TEAM_COLOR = {};
+  const PALETTE = ["#e53935", "#1e88e5", "#f5c542", "#43a047", "#8e24aa", "#fb8c00"];
+  TEAMS.forEach((t, i) => (TEAM_COLOR[t] = PALETTE[i]));
+
+  /* ---------------------------- Definizione badge ---------------------------- */
+
+  const WIN_BADGES = [
+    { id: "w50", icon: "🥉", name: "Bronzo", need: 50, desc: "50 partite vinte" },
+    { id: "w100", icon: "🥈", name: "Argento", need: 100, desc: "100 partite vinte" },
+    { id: "w250", icon: "🥇", name: "Oro", need: 250, desc: "250 partite vinte" },
+    { id: "w500", icon: "💎", name: "Diamante", need: 500, desc: "500 partite vinte" },
+    { id: "w1000", icon: "👑", name: "Corona", need: 1000, desc: "1000 partite vinte" },
+  ];
+
+  const DOMINANCE_BADGES = [
+    { id: "d2", icon: "⚔️", name: "Dominazione", need: 2, desc: "Il doppio delle vittorie degli avversari" },
+    { id: "d3", icon: "🔥", name: "Supremazia", need: 3, desc: "Il triplo delle vittorie degli avversari" },
+    { id: "d5", icon: "🌟", name: "Leggenda", need: 5, desc: "Cinque volte le vittorie degli avversari" },
+    { id: "d10", icon: "🛡️", name: "Impossibili da battere", need: 10, desc: "Dieci volte le vittorie degli avversari" },
+  ];
+
+  const STREAK_BADGES = [
+    { id: "s3", icon: "⚡", name: "Tripletta", need: 3, desc: "3 vittorie di fila" },
+    { id: "s5", icon: "🚀", name: "Cinquina", need: 5, desc: "5 vittorie di fila" },
+    { id: "s10", icon: "🌀", name: "Serie infinita", need: 10, desc: "10 vittorie di fila" },
+    { id: "s20", icon: "☄️", name: "Imbattibili", need: 20, desc: "20 vittorie di fila" },
+  ];
+
+  const ALL_BADGES = [...WIN_BADGES, ...DOMINANCE_BADGES, ...STREAK_BADGES];
+  const BADGE_BY_ID = Object.fromEntries(ALL_BADGES.map((b) => [b.id, b]));
+  const MAJOR_BADGES = new Set(["w250", "w500", "w1000", "d5", "d10", "s10", "s20"]);
+  const TOTAL_BADGES = ALL_BADGES.length * TEAMS.length;
+
+  /* ============================ 2. Salvataggio ============================ */
+
+  const defaultState = () => ({
+    matches: [], // { winner, loser, ts }
+    settings: { theme: "dark", sound: true },
+  });
+
+  let memoryFallback = null; // usato se localStorage non è disponibile
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return normalize(parsed);
+    } catch {
+      return memoryFallback ? normalize(memoryFallback) : defaultState();
+    }
+  }
+
+  function save() {
+    memoryFallback = state;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* modalità privata o storage pieno: si continua in memoria */
+    }
+  }
+
+  /** Accetta solo partite fra coppie valide e avversarie fra loro. */
+  function normalize(data) {
+    const base = defaultState();
+    if (!data || typeof data !== "object") return base;
+
+    const matches = Array.isArray(data.matches) ? data.matches : [];
+    base.matches = matches
+      .filter((m) => m && TEAMS.includes(m.winner) && TEAMS.includes(m.loser) && rivalOf(m.winner) === m.loser)
+      .map((m) => ({ winner: m.winner, loser: m.loser, ts: Number(m.ts) || Date.now() }))
+      .sort((a, b) => a.ts - b.ts);
+
+    if (data.settings) {
+      base.settings.theme = data.settings.theme === "light" ? "light" : "dark";
+      base.settings.sound = data.settings.sound !== false;
+    }
+    return base;
+  }
+
+  let state = load();
+
+  /* ============================ 3. Statistiche ============================ */
+
+  /**
+   * Ricalcola tutto dall'elenco partite.
+   * Nota: una coppia può incontrare solo la propria avversaria, quindi
+   * le sue vittorie coincidono con gli scontri diretti vinti.
+   */
+  function computeStats() {
+    const stats = {};
+    TEAMS.forEach((t) => {
+      stats[t] = { id: t, wins: 0, losses: 0, matches: 0, streak: 0, bestStreak: 0, lastWin: null, badges: [] };
+    });
+
+    for (const m of state.matches) {
+      const w = stats[m.winner];
+      const l = stats[m.loser];
+      w.wins++; w.matches++; w.streak++; w.lastWin = m.ts;
+      if (w.streak > w.bestStreak) w.bestStreak = w.streak;
+      l.losses++; l.matches++; l.streak = 0;
+    }
+
+    TEAMS.forEach((t) => {
+      const s = stats[t];
+      s.rate = s.matches ? (s.wins / s.matches) * 100 : 0;
+      s.badges = badgesFor(s);
+    });
+
+    return stats;
+  }
+
+  function badgesFor(s) {
+    const out = [];
+    WIN_BADGES.forEach((b) => s.wins >= b.need && out.push(b.id));
+
+    // Dominio: rapporto fra le proprie vittorie e quelle dell'avversaria.
+    // Le sconfitte di una coppia sono esattamente le vittorie dell'avversaria.
+    if (s.matches >= MIN_MATCHES_FOR_DOMINANCE && s.wins > 0) {
+      const ratio = s.losses === 0 ? Infinity : s.wins / s.losses;
+      DOMINANCE_BADGES.forEach((b) => ratio >= b.need && out.push(b.id));
+    }
+
+    STREAK_BADGES.forEach((b) => s.bestStreak >= b.need && out.push(b.id));
+    return out;
+  }
+
+  /** Il prossimo traguardo di vittorie per una coppia (per la barra di progresso). */
+  function nextWinBadge(wins) {
+    const next = WIN_BADGES.find((b) => wins < b.need);
+    if (!next) return null;
+    const prev = [...WIN_BADGES].reverse().find((b) => wins >= b.need);
+    const from = prev ? prev.need : 0;
+    return { badge: next, pct: ((wins - from) / (next.need - from)) * 100 };
+  }
+
+  function ranked(stats) {
+    return [...TEAMS]
+      .map((t) => stats[t])
+      .sort((a, b) => b.wins - a.wins || b.rate - a.rate || a.matches - b.matches || a.id.localeCompare(b.id));
+  }
+
+  /* ============================ 4. Utility DOM ============================ */
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  const fmtDate = (ts) =>
+    new Date(ts).toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+  const fmtDateTime = (ts) =>
+    new Date(ts).toLocaleString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  function relTime(ts) {
+    const diff = Date.now() - ts;
+    const min = Math.round(diff / 60000);
+    if (min < 1) return "adesso";
+    if (min < 60) return `${min} min fa`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `${h} h fa`;
+    const d = Math.round(h / 24);
+    return d === 1 ? "ieri" : `${d} giorni fa`;
+  }
+
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  /** Conteggio animato da 0 al valore finale. */
+  function countUp(el, target, suffix = "") {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || target === 0) { el.textContent = target + suffix; return; }
+    const start = performance.now();
+    const dur = 800;
+    const step = (now) => {
+      const p = Math.min((now - start) / dur, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* ============================ 5. Suoni ============================ */
+
+  const Sound = {
+    ctx: null,
+    on: () => state.settings.sound,
+    ensure() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+      return this.ctx;
+    },
+    tone(freq, dur = 0.12, type = "sine", gain = 0.05, delay = 0) {
+      if (!this.on()) return;
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    },
+    click() { this.tone(520, 0.05, "triangle", 0.03); },
+    goal() {
+      this.tone(300, 0.14, "sawtooth", 0.04);
+      this.tone(600, 0.16, "square", 0.03, 0.06);
+      this.tone(900, 0.24, "sine", 0.05, 0.13);
+    },
+    badge() {
+      [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.28, "sine", 0.05, i * 0.09));
+    },
+  };
+
+  /* ============================ 6. Coriandoli ============================ */
+
+  const Confetti = {
+    canvas: $("#confetti-canvas"),
+    pieces: [],
+    running: false,
+    resize() {
+      this.canvas.width = window.innerWidth;
+      this.canvas.height = window.innerHeight;
+    },
+    burst(count = 140, colors = ["#e53935", "#1e88e5", "#f5c542", "#ffffff", "#1b5e20"]) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      this.resize();
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight * 0.42;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * 9;
+        this.pieces.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 5 + Math.random() * 7,
+          rot: Math.random() * Math.PI,
+          spin: (Math.random() - 0.5) * 0.3,
+          color: colors[(Math.random() * colors.length) | 0],
+          life: 1,
+        });
+      }
+      if (!this.running) { this.running = true; requestAnimationFrame(() => this.frame()); }
+    },
+    frame() {
+      const ctx = this.canvas.getContext("2d");
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.pieces = this.pieces.filter((p) => p.life > 0);
+      for (const p of this.pieces) {
+        p.vy += 0.22;         // gravità
+        p.vx *= 0.992;        // attrito
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.spin;
+        p.life -= 0.008;
+        ctx.save();
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.62);
+        ctx.restore();
+      }
+      if (this.pieces.length) requestAnimationFrame(() => this.frame());
+      else { this.running = false; ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); }
+    },
+  };
+  window.addEventListener("resize", () => Confetti.resize());
+  Confetti.resize();
+
+  /* ============================ 7. Toast e modali ============================ */
+
+  function toast(text, icon = "fa-circle-check") {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${text}</span>`;
+    $("#toasts").appendChild(el);
+    setTimeout(() => {
+      el.classList.add("is-out");
+      el.addEventListener("animationend", () => el.remove());
+    }, 3200);
+  }
+
+  const openModal = (id) => ($(id).hidden = false);
+  const closeModal = (id) => ($(id).hidden = true);
+
+  $$("[data-close]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      btn.closest(".modal").hidden = true;
+      Sound.click();
+      badgeQueue.length ? showNextBadge() : null;
+    })
+  );
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $$(".modal").forEach((m) => (m.hidden = true));
+  });
+
+  /* -------- Coda dei badge: se se ne sbloccano più d'uno, si mostrano in fila -------- */
+  let badgeQueue = [];
+
+  function showNextBadge() {
+    const item = badgeQueue.shift();
+    if (!item) return;
+    const b = BADGE_BY_ID[item.badgeId];
+    $("#badge-hero-icon").textContent = b.icon;
+    $("#badge-hero-name").textContent = b.name;
+    $("#badge-hero-desc").textContent = b.desc;
+    $("#badge-hero-team").textContent = item.team;
+    $("#badge-next").textContent = badgeQueue.length ? "Prossimo badge" : "Continua";
+    openModal("#modal-badge");
+    Sound.badge();
+    Confetti.burst(MAJOR_BADGES.has(b.id) ? 220 : 120, ["#f5c542", "#b98b12", "#ffffff", TEAM_COLOR[item.team]]);
+  }
+
+  /* ============================ 8. Selezione squadre ============================ */
+
+  let picked = [];
+
+  function renderRod() {
+    const rod = $("#rod");
+    const autoTeam = picked.length === 2 ? rivalOf(teamId(picked[0], picked[1])) : null;
+    const autoPlayers = autoTeam ? membersOf(autoTeam) : [];
+
+    rod.innerHTML = PLAYERS.map((p) => {
+      const isPicked = picked.includes(p);
+      const isAuto = autoPlayers.includes(p);
+      const cls = isPicked ? "is-picked" : isAuto ? "is-auto" : "";
+      const locked = picked.length === 2 && !isPicked;
+      return `
+        <button class="pawn ${cls}" data-player="${p}" ${locked ? "disabled" : ""}
+                aria-pressed="${isPicked}">
+          <span class="pawn__figure">${SHIRT[p]}</span>
+          <span class="pawn__name">${p}</span>
+          <span class="pawn__role">${isPicked ? "Rossa" : isAuto ? "Blu" : ROLE[p]}</span>
+        </button>`;
+    }).join("");
+
+    rod.querySelectorAll(".pawn").forEach((el) =>
+      el.addEventListener("click", () => togglePlayer(el.dataset.player))
+    );
+
+    $("#clear-selection").hidden = picked.length === 0;
+    renderMatchup();
+  }
+
+  function togglePlayer(p) {
+    Sound.click();
+    if (picked.includes(p)) picked = picked.filter((x) => x !== p);
+    else if (picked.length < 2) picked.push(p);
+    renderRod();
+  }
+
+  function renderMatchup() {
+    const box = $("#matchup");
+    if (picked.length !== 2) { box.hidden = true; return; }
+
+    const red = teamId(picked[0], picked[1]);
+    const blue = rivalOf(red);
+    const stats = computeStats();
+
+    box.hidden = false;
+    $("#red-names").textContent = red;
+    $("#blue-names").textContent = blue;
+    $("#red-record").textContent = `${stats[red].wins} vinte · ${stats[red].losses} perse`;
+    $("#blue-record").textContent = `${stats[blue].wins} vinte · ${stats[blue].losses} perse`;
+    $("#win-red").dataset.team = red;
+    $("#win-blue").dataset.team = blue;
+  }
+
+  $("#clear-selection").addEventListener("click", () => {
+    picked = [];
+    Sound.click();
+    renderRod();
+  });
+
+  /* ============================ 9. Registrare una vittoria ============================ */
+
+  function recordWin(winner, colorName) {
+    const loser = rivalOf(winner);
+
+    const before = computeStats();
+    state.matches.push({ winner, loser, ts: Date.now() });
+    save();
+    const after = computeStats();
+
+    // Quali badge sono comparsi con questa partita?
+    badgeQueue = [];
+    TEAMS.forEach((t) => {
+      const fresh = after[t].badges.filter((b) => !before[t].badges.includes(b));
+      fresh.forEach((b) => badgeQueue.push({ team: t, badgeId: b }));
+    });
+
+    goalFlash(winner, colorName);
+    Sound.goal();
+    renderAll();
+
+    if (badgeQueue.length) setTimeout(showNextBadge, 1150);
+    else toast(`Vittoria registrata: ${winner}`, "fa-futbol");
+  }
+
+  function goalFlash(team, colorName) {
+    const el = $("#goal-flash");
+    $("#goal-flash-team").textContent = team;
+    el.classList.remove("is-on", "goal-flash--red", "goal-flash--blue");
+    void el.offsetWidth; // forza il restart dell'animazione
+    el.classList.add("is-on", `goal-flash--${colorName}`);
+    el.addEventListener("animationend", () => el.classList.remove("is-on"), { once: true });
+  }
+
+  ["#win-red", "#win-blue"].forEach((sel) => {
+    const btn = $(sel);
+    btn.addEventListener("click", () => recordWin(btn.dataset.team, sel === "#win-red" ? "red" : "blue"));
+    btn.addEventListener("pointermove", (e) => {
+      const r = btn.getBoundingClientRect();
+      btn.style.setProperty("--x", `${((e.clientX - r.left) / r.width) * 100}%`);
+      btn.style.setProperty("--y", `${((e.clientY - r.top) / r.height) * 100}%`);
+    });
+  });
+
+  /* ============================ 10. Dashboard ============================ */
+
+  function renderDashboard(stats) {
+    const total = state.matches.length;
+    const list = ranked(stats);
+    const played = list.filter((s) => s.matches > 0);
+
+    countUp($("#hero-matches"), total);
+    $("#topbar-sub").textContent = total
+      ? `${plural(total, "partita giocata", "partite giocate")}`
+      : "Nessuna partita registrata";
+
+    $("#hero-caption").textContent = total
+      ? "Ogni vittoria aggiorna classifica, serie e badge."
+      : "Crea due squadre e registra la prima vittoria.";
+
+    // Squadra in testa + progresso verso il prossimo traguardo
+    const leader = played[0];
+    const heroLeader = $("#hero-leader");
+    if (leader) {
+      heroLeader.hidden = false;
+      $("#hero-leader-name").textContent = leader.id;
+      const next = nextWinBadge(leader.wins);
+      $("#hero-progress-bar").style.width = next ? `${Math.max(next.pct, 2)}%` : "100%";
+      $("#hero-progress-label").textContent = next
+        ? `${next.badge.need - leader.wins} vittorie a ${next.badge.icon} ${next.badge.name}`
+        : "Tutti i traguardi di vittorie raggiunti";
+    } else {
+      heroLeader.hidden = true;
+    }
+
+    // Card statistiche
+    $("#stat-best").textContent = leader ? leader.id : "—";
+    $("#stat-best-meta").textContent = leader
+      ? `${plural(leader.wins, "vittoria", "vittorie")}`
+      : "Nessuna vittoria";
+
+    const byRate = [...played].sort((a, b) => b.rate - a.rate || b.wins - a.wins)[0];
+    $("#stat-rate").textContent = byRate ? `${byRate.rate.toFixed(0)}%` : "—";
+    $("#stat-rate-meta").textContent = byRate ? byRate.id : "Nessuna vittoria";
+
+    const last = state.matches[state.matches.length - 1];
+    $("#stat-last").textContent = last ? last.winner : "—";
+    $("#stat-last-meta").textContent = last ? `Vinta ${relTime(last.ts)}` : "Nessuna partita";
+
+    const unlocked = TEAMS.reduce((n, t) => n + stats[t].badges.length, 0);
+    countUp($("#stat-badges"), unlocked);
+    $("#stat-badges-total").textContent = TOTAL_BADGES;
+
+    $("#foot-count").textContent = `${plural(total, "partita", "partite")} · ${plural(unlocked, "badge", "badge")}`;
+
+    renderBadgeWall(stats);
+  }
+
+  function renderBadgeWall(stats) {
+    const wall = $("#badge-wall");
+    const list = ranked(stats).filter((s) => s.matches > 0);
+
+    if (!list.length) {
+      wall.innerHTML = `<p class="empty">Nessun badge ancora. Il primo traguardo arriva a 3 vittorie di fila.</p>`;
+      return;
+    }
+
+    wall.innerHTML = list
+      .map((s) => {
+        const chips = ALL_BADGES.map((b) => {
+          const has = s.badges.includes(b.id);
+          return `<span class="badge-chip ${has ? "" : "is-locked"}" title="${b.name} — ${b.desc}">
+                    <span class="badge-chip__icon">${b.icon}</span><span>${b.name}</span>
+                  </span>`;
+        }).join("");
+        return `
+          <div class="badge-group">
+            <p class="badge-group__title">
+              <span class="row__chip" style="background:${TEAM_COLOR[s.id]}"></span>
+              ${s.id}
+              <span class="badge-group__count">${s.badges.length}/${ALL_BADGES.length}</span>
+            </p>
+            <div class="badge-list">${chips}</div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  /* ============================ 11. Classifica (con FLIP) ============================ */
+
+  const filters = { search: "", sort: "wins", onlyPlayed: false };
+
+  function sortedForTable(stats) {
+    const base = ranked(stats); // definisce la posizione ufficiale
+    const positions = new Map(base.map((s, i) => [s.id, i + 1]));
+
+    let rows = base.map((s) => ({ ...s, pos: positions.get(s.id) }));
+
+    if (filters.onlyPlayed) rows = rows.filter((r) => r.matches > 0);
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      rows = rows.filter((r) => r.id.toLowerCase().includes(q));
+    }
+
+    const sorters = {
+      wins: (a, b) => b.wins - a.wins || b.rate - a.rate,
+      rate: (a, b) => b.rate - a.rate || b.wins - a.wins,
+      matches: (a, b) => b.matches - a.matches || b.wins - a.wins,
+      streak: (a, b) => b.bestStreak - a.bestStreak || b.wins - a.wins,
+      badges: (a, b) => b.badges.length - a.badges.length || b.wins - a.wins,
+    };
+    rows.sort(sorters[filters.sort]);
+    return rows;
+  }
+
+  function renderRanking(stats) {
+    const container = $("#rows");
+    const rows = sortedForTable(stats);
+
+    // FLIP passo 1: memorizzo dove si trova ogni riga adesso.
+    const firstRects = new Map();
+    container.querySelectorAll(".row").forEach((el) => firstRects.set(el.dataset.team, el.getBoundingClientRect().top));
+
+    $("#ranking-empty").hidden = rows.length > 0;
+
+    container.innerHTML = rows
+      .map((s) => {
+        const badges = s.badges.length
+          ? s.badges.map((b) => `<span class="pill" title="${BADGE_BY_ID[b].name}">${BADGE_BY_ID[b].icon}</span>`).join("")
+          : `<span class="none">—</span>`;
+        const streak = s.streak >= 2 ? `${s.streak} di fila` : s.bestStreak ? `record ${s.bestStreak}` : "nessuna serie";
+        const lead = s.pos === 1 && s.wins > 0 ? "row--leader" : "";
+        const dim = s.matches === 0 ? "row--dim" : "";
+        return `
+          <div class="row ${lead} ${dim}" data-team="${s.id}" role="row">
+            <span class="row__pos">${s.pos}</span>
+            <div class="row__team">
+              <span class="row__chip" style="background:${TEAM_COLOR[s.id]}"></span>
+              <div style="min-width:0">
+                <div class="row__names">${s.id}</div>
+                <div class="row__streak">${streak}${s.lastWin ? ` · ultima ${fmtDate(s.lastWin)}` : ""}</div>
+              </div>
+            </div>
+            <span class="row__num row__num--w">${s.wins}</span>
+            <span class="row__num">${s.losses}</span>
+            <div class="row__rate">
+              <span>${s.rate.toFixed(0)}%</span>
+              <div class="rate-bar"><i style="width:${s.rate}%;background:${TEAM_COLOR[s.id]}"></i></div>
+            </div>
+            <div class="row__badges">${badges}</div>
+          </div>`;
+      })
+      .join("");
+
+    // FLIP passo 2: le righe che hanno cambiato posizione scivolano al nuovo posto.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    container.querySelectorAll(".row").forEach((el) => {
+      const prevTop = firstRects.get(el.dataset.team);
+      if (prevTop === undefined) return;
+      const delta = prevTop - el.getBoundingClientRect().top;
+      if (Math.abs(delta) < 1) return;
+      el.classList.add("is-moving");
+      el.animate(
+        [{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }],
+        { duration: 520, easing: "cubic-bezier(0.22,1,0.36,1)" }
+      ).onfinish = () => el.classList.remove("is-moving");
+    });
+  }
+
+  $("#search").addEventListener("input", (e) => {
+    filters.search = e.target.value.trim();
+    renderRanking(computeStats());
+  });
+  $("#sort").addEventListener("change", (e) => {
+    filters.sort = e.target.value;
+    renderRanking(computeStats());
+  });
+  $("#only-played").addEventListener("change", (e) => {
+    filters.onlyPlayed = e.target.checked;
+    renderRanking(computeStats());
+  });
+
+  /* ============================ 12. Ultime partite ============================ */
+
+  function renderFeed() {
+    const feed = $("#feed");
+    const last = [...state.matches].reverse().slice(0, 10);
+    if (!last.length) {
+      feed.innerHTML = `<p class="empty">Le partite compaiono qui appena registri la prima vittoria.</p>`;
+      return;
+    }
+    feed.innerHTML = last
+      .map(
+        (m) => `<li>
+          <span class="dot" style="background:${TEAM_COLOR[m.winner]};box-shadow:0 0 12px ${TEAM_COLOR[m.winner]}"></span>
+          <span><strong>${m.winner}</strong> batte ${m.loser}</span>
+          <span class="feed__when" title="${fmtDateTime(m.ts)}">${relTime(m.ts)}</span>
+        </li>`
+      )
+      .join("");
+  }
+
+  /* ============================ 13. Grafici ============================ */
+
+  const charts = { pie: null, bar: null, line: null };
+
+  function chartTheme() {
+    const dark = state.settings.theme === "dark";
+    return {
+      text: dark ? "#9aa79d" : "#5a6b5f",
+      grid: dark ? "rgba(255,255,255,0.07)" : "rgba(12,30,18,0.08)",
+      tooltipBg: dark ? "#0b1a10" : "#ffffff",
+      tooltipText: dark ? "#eef3ee" : "#0f1c13",
+    };
+  }
+
+  function renderCharts(stats) {
+    const hasData = state.matches.length > 0;
+    $$(".chart-card").forEach((c) => c.classList.toggle("is-hidden", !hasData));
+    $("#stats-empty").classList.toggle("is-hidden", hasData);
+    if (!hasData) return;
+
+    const th = chartTheme();
+    Chart.defaults.font.family = "Outfit, system-ui, sans-serif";
+    Chart.defaults.color = th.text;
+
+    const played = ranked(stats).filter((s) => s.matches > 0);
+    const labels = played.map((s) => s.id);
+    const colors = played.map((s) => TEAM_COLOR[s.id]);
+
+    const tooltip = {
+      backgroundColor: th.tooltipBg,
+      titleColor: th.tooltipText,
+      bodyColor: th.tooltipText,
+      borderColor: th.grid,
+      borderWidth: 1,
+      padding: 12,
+      cornerRadius: 10,
+      displayColors: false,
+    };
+
+    /* --- Torta: come sono divise le vittorie --- */
+    const pieData = {
+      labels,
+      datasets: [{
+        data: played.map((s) => s.wins),
+        backgroundColor: colors,
+        borderColor: "transparent",
+        borderWidth: 0,
+        hoverOffset: 14,
+      }],
+    };
+    if (charts.pie) { charts.pie.data = pieData; charts.pie.options.plugins.tooltip = tooltip; charts.pie.update(); }
+    else charts.pie = new Chart($("#chart-pie"), {
+      type: "doughnut",
+      data: pieData,
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: "62%",
+        animation: { animateRotate: true, duration: 900, easing: "easeOutQuart" },
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 14 } }, tooltip },
+      },
+    });
+
+    /* --- Barre: vinte contro perse --- */
+    const barData = {
+      labels,
+      datasets: [
+        { label: "Vinte", data: played.map((s) => s.wins), backgroundColor: "#f5c542", borderRadius: 8, maxBarThickness: 34 },
+        { label: "Perse", data: played.map((s) => s.losses), backgroundColor: "rgba(128,128,128,0.35)", borderRadius: 8, maxBarThickness: 34 },
+      ],
+    };
+    if (charts.bar) { charts.bar.data = barData; charts.bar.update(); }
+    else charts.bar = new Chart($("#chart-bar"), {
+      type: "bar",
+      data: barData,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 900, easing: "easeOutQuart" },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxRotation: 0, callback: (v, i) => labels[i].split(" & ")[0] + "…" } },
+          y: { beginAtZero: true, grid: { color: th.grid }, ticks: { precision: 0 } },
+        },
+        plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { ...tooltip, displayColors: true, callbacks: { title: (i) => labels[i[0].dataIndex] } } },
+      },
+    });
+
+    /* --- Linea: vittorie accumulate partita dopo partita --- */
+    const running = {};
+    played.forEach((s) => (running[s.id] = [0]));
+    state.matches.forEach((m) => {
+      played.forEach((s) => {
+        const prev = running[s.id][running[s.id].length - 1];
+        running[s.id].push(prev + (m.winner === s.id ? 1 : 0));
+      });
+    });
+
+    const lineData = {
+      labels: state.matches.map((_, i) => i + 1).reduce((acc, n) => (acc.push(n), acc), [0]),
+      datasets: played.map((s) => ({
+        label: s.id,
+        data: running[s.id],
+        borderColor: TEAM_COLOR[s.id],
+        backgroundColor: TEAM_COLOR[s.id] + "22",
+        borderWidth: 2.5,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        fill: false,
+      })),
+    };
+    if (charts.line) { charts.line.data = lineData; charts.line.update(); }
+    else charts.line = new Chart($("#chart-line"), {
+      type: "line",
+      data: lineData,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 1100, easing: "easeOutQuart" },
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { title: { display: true, text: "Partita numero" }, grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+          y: { beginAtZero: true, grid: { color: th.grid }, ticks: { precision: 0 } },
+        },
+        plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, padding: 14 } }, tooltip: { ...tooltip, displayColors: true } },
+      },
+    });
+  }
+
+  function destroyCharts() {
+    Object.keys(charts).forEach((k) => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+  }
+
+  /* ============================ 14. Tema e suoni ============================ */
+
+  function applyTheme() {
+    const dark = state.settings.theme === "dark";
+    document.documentElement.dataset.theme = state.settings.theme;
+    $("#theme-toggle").innerHTML = `<i class="fa-solid fa-${dark ? "moon" : "sun"}"></i>`;
+    $("#theme-switch").checked = dark;
+    destroyCharts();
+    renderCharts(computeStats());
+  }
+
+  function applySound() {
+    const on = state.settings.sound;
+    $("#sound-toggle").innerHTML = `<i class="fa-solid fa-volume-${on ? "high" : "xmark"}"></i>`;
+    $("#sound-toggle").classList.toggle("is-off", !on);
+    $("#sound-toggle").setAttribute("aria-pressed", String(on));
+    $("#sound-switch").checked = on;
+  }
+
+  function setTheme(theme) { state.settings.theme = theme; save(); applyTheme(); }
+  function setSound(on) { state.settings.sound = on; save(); applySound(); if (on) Sound.click(); }
+
+  $("#theme-toggle").addEventListener("click", () => setTheme(state.settings.theme === "dark" ? "light" : "dark"));
+  $("#theme-switch").addEventListener("change", (e) => setTheme(e.target.checked ? "dark" : "light"));
+  $("#sound-toggle").addEventListener("click", () => setSound(!state.settings.sound));
+  $("#sound-switch").addEventListener("change", (e) => setSound(e.target.checked));
+
+  /* ============================ 15. Esporta, importa, azzera ============================ */
+
+  $("#export").addEventListener("click", () => {
+    Sound.click();
+    const payload = JSON.stringify({ app: "biliardino-tracker", version: 1, ...state }, null, 2);
+    const blob = new Blob([payload], { type: "application/json" });
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = URL.createObjectURL(blob);
+    a.download = `biliardino-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Esportate ${plural(state.matches.length, "partita", "partite")}`, "fa-file-arrow-down");
+  });
+
+  $("#import-trigger").addEventListener("click", () => { Sound.click(); $("#import").click(); });
+
+  $("#import").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const next = normalize(parsed);
+      if (!next.matches.length && !(Array.isArray(parsed.matches) && parsed.matches.length === 0)) {
+        throw new Error("nessuna partita valida");
+      }
+      state = next;
+      save();
+      applyTheme();
+      applySound();
+      picked = [];
+      renderRod();
+      renderAll();
+      toast(`Importate ${plural(state.matches.length, "partita", "partite")}`, "fa-file-arrow-up");
+    } catch {
+      toast("Il file non contiene partite valide. Serve un JSON esportato da qui.", "fa-triangle-exclamation");
+    }
+    e.target.value = "";
+  });
+
+  $("#reset").addEventListener("click", () => {
+    Sound.click();
+    $("#reset-count").textContent = plural(state.matches.length, "partita", "partite");
+    openModal("#modal-reset");
+  });
+
+  $("#reset-confirm").addEventListener("click", () => {
+    const settings = state.settings;
+    state = { ...defaultState(), settings };
+    save();
+    picked = [];
+    closeModal("#modal-reset");
+    destroyCharts();
+    renderRod();
+    renderAll();
+    toast("Statistiche azzerate", "fa-trash-can");
+  });
+
+  /* ============================ 16. Navigazione ============================ */
+
+  $$(".tab").forEach((tab) =>
+    tab.addEventListener("click", () => {
+      Sound.click();
+      $$(".tab").forEach((t) => t.classList.toggle("is-active", t === tab));
+      $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === `view-${tab.dataset.view}`));
+      if (tab.dataset.view === "stats") renderCharts(computeStats());
+      if (tab.dataset.view === "ranking") renderRanking(computeStats());
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    })
+  );
+
+  /* ============================ 17. Avvio ============================ */
+
+  function renderAll() {
+    const stats = computeStats();
+    renderDashboard(stats);
+    renderRanking(stats);
+    renderFeed();
+    renderMatchup();
+    if ($("#view-stats").classList.contains("is-active") || charts.pie) renderCharts(stats);
+  }
+
+  applyTheme();
+  applySound();
+  renderRod();
+  renderAll();
+})();
+
+</script>
+</body>
+</html>
