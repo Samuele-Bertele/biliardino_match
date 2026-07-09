@@ -45,30 +45,36 @@
   --shadow-l: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
 }
 
-/* Tema scuro (predefinito): spogliatoio a luci spente */
+/* Tema scuro (predefinito): il tavolo al buio, una lampada sopra */
 [data-theme="dark"] {
-  --bg: #07100a;
-  --bg-2: #0b1a10;
+  --bg: #0a0c0b;
+  --bg-2: #101614;
+  --bg-3: #070908;
   --glass: rgba(255, 255, 255, 0.045);
   --glass-2: rgba(255, 255, 255, 0.075);
   --stroke: rgba(255, 255, 255, 0.09);
   --stroke-strong: rgba(255, 255, 255, 0.16);
   --text: #eef3ee;
   --text-dim: #9aa79d;
-  --grass-line: rgba(255, 255, 255, 0.05);
+  --spot: rgba(126, 199, 148, 0.13);
+  --vignette: rgba(0, 0, 0, 0.62);
+  --grain: 0.055;
 }
 
-/* Tema chiaro: campo a mezzogiorno */
+/* Tema chiaro: sala giochi con le finestre aperte */
 [data-theme="light"] {
-  --bg: #f2f5f1;
-  --bg-2: #e6ebe4;
+  --bg: #eef1ec;
+  --bg-2: #e3e8e0;
+  --bg-3: #dfe4dc;
   --glass: rgba(255, 255, 255, 0.72);
   --glass-2: rgba(255, 255, 255, 0.92);
   --stroke: rgba(12, 30, 18, 0.1);
   --stroke-strong: rgba(12, 30, 18, 0.2);
   --text: #0f1c13;
   --text-dim: #5a6b5f;
-  --grass-line: rgba(27, 94, 32, 0.06);
+  --spot: rgba(27, 94, 32, 0.12);
+  --vignette: rgba(20, 40, 26, 0.16);
+  --grain: 0.03;
 }
 
 /* ------------------------------ 2. Reset ------------------------------ */
@@ -76,27 +82,40 @@
 
 html { scroll-behavior: smooth; }
 
+/* Lo sfondo è una sola cosa: un cono di luce che cade sul tavolo.
+   Niente bagliori rossi e blu ai lati — sporcavano i colori delle squadre. */
 body {
   min-height: 100dvh;
   font-family: var(--font-body);
   color: var(--text);
   background:
-    radial-gradient(1200px 700px at 15% -10%, rgba(229, 57, 53, 0.14), transparent 60%),
-    radial-gradient(1100px 700px at 90% 0%, rgba(30, 136, 229, 0.14), transparent 60%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    radial-gradient(1500px 900px at 50% -18%, var(--spot), transparent 68%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 48%, var(--bg-3) 100%);
   background-attachment: fixed;
   transition: background 0.4s var(--ease), color 0.4s var(--ease);
   overflow-x: hidden;
 }
 
-/* Righe del prato, appena percettibili */
+/* Grana: il feltro del campo. Rende il fondo materico invece che piatto. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(90deg, transparent 0 68px, var(--grass-line) 68px 136px);
   z-index: 0;
+  pointer-events: none;
+  opacity: var(--grain);
+  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Vignettatura: gli angoli restano in ombra, l'occhio va al centro. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 34%, transparent 42%, var(--vignette) 100%);
 }
 
 img, svg { display: block; }
@@ -186,7 +205,33 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 }
 .tab i { font-size: 0.82rem; }
 
-.topbar__actions { display: flex; gap: 8px; }
+.topbar__actions { display: flex; gap: 8px; align-items: center; }
+
+/* Indicatore di sincronizzazione: discreto, ma sempre visibile */
+.sync {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  white-space: nowrap;
+}
+.sync i { font-size: 0.72rem; }
+.sync--synced { color: #6fcf8f; border-color: rgba(111, 207, 143, 0.3); }
+.sync--syncing, .sync--connecting { color: var(--gold); border-color: rgba(245, 197, 66, 0.3); }
+.sync--offline { color: var(--red); border-color: rgba(229, 57, 53, 0.35); }
+
+.sync-detail {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--glass-2);
+  border: 1px solid var(--stroke);
+}
 
 .icon-btn {
   width: 42px; height: 42px;
@@ -491,6 +536,62 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   transition: opacity 0.3s;
 }
 .win-btn:hover::after { opacity: 1; }
+
+/* ------------------------------ 8b. Punteggio già giocato ------------------------------ */
+.bulk { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+
+.bulk__side {
+  display: grid; gap: 8px; justify-items: center;
+  padding: 18px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+  transition: border-color var(--fast);
+}
+.bulk__side:focus-within { border-color: var(--stroke-strong); }
+.bulk__side--red { border-top: 2px solid var(--red); }
+.bulk__side--blue { border-top: 2px solid var(--blue); }
+
+.bulk__tag { font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); }
+.bulk__side--red .bulk__tag { color: var(--red); }
+.bulk__side--blue .bulk__tag { color: var(--blue); }
+
+.bulk__side input {
+  width: 100%;
+  padding: 6px 0;
+  text-align: center;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  line-height: 1;
+  color: var(--text);
+  -moz-appearance: textfield;
+}
+.bulk__side input::-webkit-outer-spin-button,
+.bulk__side input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.bulk__dash { font-family: var(--font-display); font-size: 2rem; color: var(--text-dim); }
+
+.bulk__modes { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 12px; }
+.mode {
+  flex: 1; min-width: 190px;
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+  cursor: pointer;
+  transition: border-color var(--fast), background var(--fast);
+}
+.mode:hover { border-color: var(--stroke-strong); }
+.mode:has(input:checked) { border-color: var(--gold); background: rgba(245, 197, 66, 0.08); }
+.mode input { accent-color: var(--gold); margin-top: 3px; }
+.mode strong { display: block; font-size: 0.88rem; font-weight: 600; }
+.mode span { font-size: 0.76rem; color: var(--text-dim); line-height: 1.45; }
+
+.bulk__preview { font-size: 0.8rem; color: var(--text-dim); margin-top: 12px; line-height: 1.5; }
 
 /* ------------------------------ 9. Feed ------------------------------ */
 .feed { list-style: none; display: grid; gap: 8px; }
@@ -864,11 +965,15 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   .tab span { display: none; }
   .tab { padding: 10px 14px; }
   .tab.is-active { padding: 9px 13px; }
+  .sync span { display: none; }
+  .sync { padding: 12px; }
   .rod { grid-template-columns: repeat(2, 1fr); padding-top: 12px; }
   .rod::before { display: none; }
   .tools { width: 100%; }
   .field { flex: 1; }
   .toasts { left: 16px; right: 16px; justify-items: stretch; }
+  .bulk { grid-template-columns: 1fr; }
+  .bulk__dash { display: none; }
 }
 
 /* ------------------------------ 20. Accessibilità ------------------------------ */
@@ -915,6 +1020,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   </nav>
 
   <div class="topbar__actions">
+    <span class="sync" id="sync"><i class="fa-solid fa-mobile-screen"></i><span>Solo questo dispositivo</span></span>
     <button class="icon-btn" id="sound-toggle" title="Attiva o disattiva i suoni" aria-pressed="true">
       <i class="fa-solid fa-volume-high"></i>
     </button>
@@ -1025,10 +1131,46 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
       </div>
     </div>
 
-    <div class="card" id="recent-card">
+    <div class="card" id="bulk-card" hidden>
       <div class="card__head">
-        <h2>Ultime partite</h2>
-        <p class="card__hint">Le dieci più recenti</p>
+        <h2>Avete già giocato?</h2>
+        <p class="card__hint">Scrivi il punteggio complessivo invece di premere i pulsanti una partita alla volta.</p>
+      </div>
+
+      <div class="bulk">
+        <label class="bulk__side bulk__side--red">
+          <span class="bulk__tag" id="bulk-red-tag">Rossa</span>
+          <input type="number" id="bulk-red" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Vittorie della squadra rossa" />
+        </label>
+        <span class="bulk__dash" aria-hidden="true">–</span>
+        <label class="bulk__side bulk__side--blue">
+          <span class="bulk__tag" id="bulk-blue-tag">Blu</span>
+          <input type="number" id="bulk-blue" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Vittorie della squadra blu" />
+        </label>
+      </div>
+
+      <div class="bulk__modes">
+        <label class="mode">
+          <input type="radio" name="bulk-mode" value="add" checked />
+          <span><strong>Aggiungi al totale</strong><span>Somma queste vittorie a quelle già registrate.</span></span>
+        </label>
+        <label class="mode">
+          <input type="radio" name="bulk-mode" value="set" />
+          <span><strong>Imposta come totale</strong><span>Cancella le partite precedenti fra queste due coppie e tiene solo questo punteggio.</span></span>
+        </label>
+      </div>
+
+      <button class="gold-btn" id="bulk-apply"><i class="fa-solid fa-plus"></i> Registra il punteggio</button>
+      <p class="bulk__preview" id="bulk-preview">Inserisci almeno una vittoria.</p>
+    </div>
+
+    <div class="card" id="recent-card">
+      <div class="card__head card__head--tools">
+        <div>
+          <h2>Ultime partite</h2>
+          <p class="card__hint">Le dieci più recenti</p>
+        </div>
+        <button class="ghost-btn" id="undo" hidden><i class="fa-solid fa-rotate-left"></i> Annulla l'ultima</button>
       </div>
       <ul class="feed" id="feed"></ul>
     </div>
@@ -1136,6 +1278,15 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
         </div>
       </article>
 
+      <article class="card">
+        <div class="card__head">
+          <h2>Sincronizzazione</h2>
+          <p class="card__hint">Le partite scritte su un dispositivo compaiono subito sugli altri</p>
+        </div>
+        <p class="sync-detail" id="sync-detail">Non configurata.</p>
+        <p class="card__hint" style="margin-top:12px">Tema e suoni restano invece impostazioni di questo dispositivo.</p>
+      </article>
+
       <article class="card card--danger">
         <div class="card__head">
           <h2>Cancella tutto</h2>
@@ -1157,7 +1308,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   <div class="modal__box">
     <span class="modal__icon modal__icon--danger"><i class="fa-solid fa-triangle-exclamation"></i></span>
     <h3>Azzerare tutte le statistiche?</h3>
-    <p>Perderai <strong id="reset-count">0 partite</strong> e tutti i badge sbloccati. Esporta prima un JSON se vuoi conservarle.</p>
+    <p>Perderai <strong id="reset-count">0 partite</strong> e tutti i badge sbloccati, <strong>su ogni dispositivo collegato</strong>. Esporta prima un JSON se vuoi conservarle.</p>
     <div class="modal__actions">
       <button class="ghost-btn" data-close>Annulla</button>
       <button class="danger-btn" id="reset-confirm">Azzera tutto</button>
@@ -1181,6 +1332,203 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* =====================================================================
+   BILIARDINO TRACKER — config.js
+
+   Compila questi tre valori per sincronizzare pc e telefono.
+   Lasciali vuoti e l'app funziona lo stesso, ma solo su questo dispositivo.
+
+   Dove trovare i valori: Supabase → il tuo progetto → Settings → API.
+   Istruzioni complete in README.md.
+   ===================================================================== */
+
+window.BILIARDINO_CONFIG = {
+  // Esempio: "https://abcdefgh.supabase.co"
+  supabaseUrl: "",
+
+  // La chiave "anon public". Finisce nel codice della pagina: è normale,
+  // è pensata per stare lì. Non usare mai la chiave "service_role".
+  supabaseAnonKey: "",
+
+  // Il nome della stanza. Tutti i dispositivi con la stessa stanza
+  // vedono le stesse partite. Cambialo se vuoi due tornei separati.
+  room: "casa",
+};
+
+</script>
+<script>
+/* =====================================================================
+   BILIARDINO TRACKER — sync.js
+
+   Tiene allineati i dispositivi. Tre regole che spiegano tutto il file:
+
+   1. Il server è la verità. Ogni cambiamento remoto fa scaricare di nuovo
+      l'elenco completo delle partite. Sono poche centinaia di righe: costa
+      niente ed elimina un'intera categoria di bug di merge.
+
+   2. Le modifiche locali sono ottimistiche. Compaiono subito sullo schermo
+      e finiscono in una coda ("outbox") salvata su questo dispositivo.
+      Se salta la rete restano lì e partono da sole quando torna.
+
+   3. Non si scarica mai con la coda piena. Altrimenti il server cancellerebbe
+      le partite appena inserite che non ha ancora ricevuto.
+
+   Senza credenziali in config.js tutto questo resta spento e l'app lavora
+   in locale come prima.
+   ===================================================================== */
+
+window.BiliardinoSync = (() => {
+  "use strict";
+
+  const OUTBOX_KEY = "biliardino-outbox-v1";
+  const POLL_MS = 20000;   // rete di sicurezza se il websocket cade
+  const CHUNK = 400;       // righe per singola insert
+
+  const cfg = window.BILIARDINO_CONFIG || {};
+  const room = cfg.room || "casa";
+  const enabled = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
+
+  let sb = null;
+  let hooks = {};
+  let online = navigator.onLine;
+  let flushing = false;
+  let pullTimer = null;
+  let connected = false;
+
+  /* ---------------------------- Coda offline ---------------------------- */
+
+  const loadOutbox = () => {
+    try { return JSON.parse(localStorage.getItem(OUTBOX_KEY)) || []; } catch { return []; }
+  };
+  const saveOutbox = () => {
+    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch { /* niente storage: la coda vive in memoria */ }
+  };
+  let outbox = loadOutbox();
+
+  /* ---------------------------- Stato mostrato all'utente ---------------------------- */
+
+  function status() {
+    if (!enabled) return { kind: "local", pending: 0 };
+    if (!online) return { kind: "offline", pending: outbox.length };
+    if (outbox.length || flushing) return { kind: "syncing", pending: outbox.length };
+    if (!connected) return { kind: "connecting", pending: 0 };
+    return { kind: "synced", pending: 0 };
+  }
+  const emit = () => hooks.onStatus && hooks.onStatus(status());
+
+  /* ---------------------------- Lettura ---------------------------- */
+
+  async function pull() {
+    if (!enabled || !online) return;
+    if (outbox.length || flushing) return; // regola 3
+    const { data, error } = await sb
+      .from("matches")
+      .select("id,winner,loser,ts")
+      .eq("room", room)
+      .order("ts", { ascending: true });
+    if (error || !data) return;
+    hooks.onRemote &&
+      hooks.onRemote(data.map((r) => ({ id: r.id, winner: r.winner, loser: r.loser, ts: Number(r.ts) })));
+  }
+
+  function schedulePull(delay = 200) {
+    clearTimeout(pullTimer);
+    pullTimer = setTimeout(pull, delay);
+  }
+
+  /* ---------------------------- Scrittura ---------------------------- */
+
+  const chunks = (arr, size) => {
+    const out = [];
+    for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+    return out;
+  };
+
+  async function runOp(op) {
+    if (op.type === "insert") {
+      for (const part of chunks(op.rows, CHUNK)) {
+        const rows = part.map((r) => ({ id: r.id, winner: r.winner, loser: r.loser, ts: r.ts, room }));
+        const { error } = await sb.from("matches").insert(rows);
+        if (error) throw error;
+      }
+    } else if (op.type === "delete") {
+      for (const part of chunks(op.ids, CHUNK)) {
+        const { error } = await sb.from("matches").delete().in("id", part);
+        if (error) throw error;
+      }
+    } else if (op.type === "clear") {
+      const { error } = await sb.from("matches").delete().eq("room", room);
+      if (error) throw error;
+    }
+  }
+
+  async function flush() {
+    if (!enabled || !online || flushing || !outbox.length) return;
+    flushing = true;
+    emit();
+    try {
+      while (outbox.length) {
+        await runOp(outbox[0]);
+        outbox.shift();
+        saveOutbox();
+      }
+    } catch {
+      /* La coda resta intatta: si riprova al prossimo evento o al polling. */
+    } finally {
+      flushing = false;
+      emit();
+    }
+    if (!outbox.length) await pull();
+  }
+
+  /** Accoda un'operazione e prova subito a mandarla. */
+  function push(op) {
+    if (!enabled) return;
+    outbox.push(op);
+    saveOutbox();
+    emit();
+    flush();
+  }
+
+  /* ---------------------------- Avvio ---------------------------- */
+
+  function init(h) {
+    hooks = h || {};
+    if (!enabled) { emit(); return; }
+
+    sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+      auth: { persistSession: false },
+      realtime: { params: { eventsPerSecond: 5 } },
+    });
+
+    sb.channel(`matches-${room}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "matches", filter: `room=eq.${room}` },
+        () => schedulePull(150)
+      )
+      .subscribe((s) => {
+        connected = s === "SUBSCRIBED";
+        emit();
+        if (connected) { flush(); schedulePull(0); }
+      });
+
+    window.addEventListener("online", () => { online = true; emit(); flush(); schedulePull(0); });
+    window.addEventListener("offline", () => { online = false; emit(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { flush(); schedulePull(0); } });
+    setInterval(() => { flush(); schedulePull(0); }, POLL_MS);
+
+    emit();
+    flush();
+    pull();
+  }
+
+  return { init, push, pull, status, enabled, room };
+})();
+
+</script>
 <script>
 /* =====================================================================
    BILIARDINO TRACKER — script.js
@@ -1259,8 +1607,20 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 
   /* ============================ 2. Salvataggio ============================ */
 
+  /** Identificativo di una partita. Generato sul dispositivo che la crea,
+      così la riga sopravvive al viaggio verso il server e al ritorno. */
+  const uid = () =>
+    crypto.randomUUID
+      ? crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+        });
+
+  const newMatch = (winner, ts) => ({ id: uid(), winner, loser: rivalOf(winner), ts: ts || Date.now() });
+
   const defaultState = () => ({
-    matches: [], // { winner, loser, ts }
+    matches: [], // { id, winner, loser, ts }
     settings: { theme: "dark", sound: true },
   });
 
@@ -1294,7 +1654,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
     const matches = Array.isArray(data.matches) ? data.matches : [];
     base.matches = matches
       .filter((m) => m && TEAMS.includes(m.winner) && TEAMS.includes(m.loser) && rivalOf(m.winner) === m.loser)
-      .map((m) => ({ winner: m.winner, loser: m.loser, ts: Number(m.ts) || Date.now() }))
+      .map((m) => ({ id: m.id || uid(), winner: m.winner, loser: m.loser, ts: Number(m.ts) || Date.now() }))
       .sort((a, b) => a.ts - b.ts);
 
     if (data.settings) {
@@ -1586,13 +1946,17 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 
   function renderMatchup() {
     const box = $("#matchup");
-    if (picked.length !== 2) { box.hidden = true; return; }
+    if (picked.length !== 2) { box.hidden = true; $("#bulk-card").hidden = true; return; }
 
     const red = teamId(picked[0], picked[1]);
     const blue = rivalOf(red);
     const stats = computeStats();
 
     box.hidden = false;
+    $("#bulk-card").hidden = false;
+    $("#bulk-red-tag").textContent = red;
+    $("#bulk-blue-tag").textContent = blue;
+    updateBulkPreview();
     $("#red-names").textContent = red;
     $("#blue-names").textContent = blue;
     $("#red-record").textContent = `${stats[red].wins} vinte · ${stats[red].losses} perse`;
@@ -1609,26 +1973,31 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 
   /* ============================ 9. Registrare una vittoria ============================ */
 
-  function recordWin(winner, colorName) {
-    const loser = rivalOf(winner);
-
-    const before = computeStats();
-    state.matches.push({ winner, loser, ts: Date.now() });
-    save();
-    const after = computeStats();
-
-    // Quali badge sono comparsi con questa partita?
+  /** Confronta i badge prima e dopo una modifica e riempie la coda di quelli nuovi. */
+  function queueNewBadges(before, after) {
     badgeQueue = [];
     TEAMS.forEach((t) => {
-      const fresh = after[t].badges.filter((b) => !before[t].badges.includes(b));
-      fresh.forEach((b) => badgeQueue.push({ team: t, badgeId: b }));
+      after[t].badges
+        .filter((b) => !before[t].badges.includes(b))
+        .forEach((b) => badgeQueue.push({ team: t, badgeId: b }));
     });
+    return badgeQueue.length;
+  }
+
+  function recordWin(winner, colorName) {
+    const before = computeStats();
+    const m = newMatch(winner);
+    state.matches.push(m);
+    save();
+    Sync.push({ type: "insert", rows: [m] });
+
+    const found = queueNewBadges(before, computeStats());
 
     goalFlash(winner, colorName);
     Sound.goal();
     renderAll();
 
-    if (badgeQueue.length) setTimeout(showNextBadge, 1150);
+    if (found) setTimeout(showNextBadge, 1150);
     else toast(`Vittoria registrata: ${winner}`, "fa-futbol");
   }
 
@@ -1649,6 +2018,109 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
       btn.style.setProperty("--x", `${((e.clientX - r.left) / r.width) * 100}%`);
       btn.style.setProperty("--y", `${((e.clientY - r.top) / r.height) * 100}%`);
     });
+  });
+
+  /* ============================ 9b. Punteggio già giocato ============================ */
+
+  const bulkRed = $("#bulk-red");
+  const bulkBlue = $("#bulk-blue");
+  const readBulk = (el) => Math.max(0, Math.min(999, Math.floor(Number(el.value) || 0)));
+  const bulkMode = () => document.querySelector('input[name="bulk-mode"]:checked').value;
+
+  /**
+   * Distribuisce le vittorie in ordine alternato invece di metterle tutte in fila.
+   * Un 60-70 diventa una sequenza credibile, non 60 vittorie di fila seguite da 70:
+   * altrimenti i badge "serie" verrebbero regalati da un semplice inserimento.
+   */
+  function interleave(redWins, blueWins, redId, blueId) {
+    const seq = [];
+    let r = 0, b = 0;
+    while (r < redWins || b < blueWins) {
+      const takeRed = b >= blueWins || (r < redWins && redWins - r >= blueWins - b);
+      if (takeRed) { seq.push(redId); r++; } else { seq.push(blueId); b++; }
+    }
+    return seq;
+  }
+
+  function updateBulkPreview() {
+    if (picked.length !== 2) return;
+    const red = teamId(picked[0], picked[1]);
+    const blue = rivalOf(red);
+    const r = readBulk(bulkRed);
+    const b = readBulk(bulkBlue);
+    const el = $("#bulk-preview");
+    const btn = $("#bulk-apply");
+
+    if (r + b === 0) {
+      el.textContent = "Inserisci almeno una vittoria.";
+      btn.disabled = true;
+      btn.style.opacity = "0.5";
+      return;
+    }
+    btn.disabled = false;
+    btn.style.opacity = "1";
+
+    const stats = computeStats();
+    if (bulkMode() === "add") {
+      el.textContent = `Aggiunge ${plural(r, "vittoria", "vittorie")} a ${red} e ${plural(b, "vittoria", "vittorie")} a ${blue}. Nuovo totale: ${stats[red].wins + r}–${stats[blue].wins + b}.`;
+    } else {
+      const old = stats[red].matches;
+      el.textContent = `Sostituisce ${plural(old, "partita", "partite")} già registrate fra queste due coppie con il punteggio ${r}–${b}.`;
+    }
+  }
+
+  function applyBulk() {
+    if (picked.length !== 2) return;
+    const red = teamId(picked[0], picked[1]);
+    const blue = rivalOf(red);
+    const r = readBulk(bulkRed);
+    const b = readBulk(bulkBlue);
+    if (r + b === 0) return;
+
+    const before = computeStats();
+
+    if (bulkMode() === "set") {
+      // Via tutte le partite di questa sfida: restano quelle delle altre coppie.
+      const doomed = state.matches.filter((m) => m.winner === red || m.winner === blue);
+      if (doomed.length) {
+        state.matches = state.matches.filter((m) => m.winner !== red && m.winner !== blue);
+        Sync.push({ type: "delete", ids: doomed.map((m) => m.id) });
+      }
+    }
+
+    // Le partite inserite finiscono prima di adesso, distanziate di mezzo minuto.
+    const seq = interleave(r, b, red, blue);
+    const end = Date.now();
+    const rows = seq.map((winner, i) => newMatch(winner, end - (seq.length - i) * 30000));
+    state.matches.push(...rows);
+    state.matches.sort((a, b2) => a.ts - b2.ts);
+    save();
+    Sync.push({ type: "insert", rows });
+
+    const found = queueNewBadges(before, computeStats());
+
+    bulkRed.value = 0;
+    bulkBlue.value = 0;
+    Sound.goal();
+    renderAll();
+
+    if (found) setTimeout(showNextBadge, 600);
+    else toast(`Punteggio registrato: ${r}–${b}`, "fa-list-ol");
+  }
+
+  [bulkRed, bulkBlue].forEach((el) => el.addEventListener("input", updateBulkPreview));
+  $$('input[name="bulk-mode"]').forEach((el) => el.addEventListener("change", () => { Sound.click(); updateBulkPreview(); }));
+  $("#bulk-apply").addEventListener("click", applyBulk);
+
+  /* ---- Annulla l'ultima partita ---- */
+  $("#undo").addEventListener("click", () => {
+    const last = state.matches.pop();
+    if (!last) return;
+    save();
+    Sync.push({ type: "delete", ids: [last.id] });
+    Sound.click();
+    renderAll();
+    toast(`Annullata: vittoria di ${last.winner}`, "fa-rotate-left");
   });
 
   /* ============================ 10. Dashboard ============================ */
@@ -1834,6 +2306,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   function renderFeed() {
     const feed = $("#feed");
     const last = [...state.matches].reverse().slice(0, 10);
+    $("#undo").hidden = state.matches.length === 0;
     if (!last.length) {
       feed.innerHTML = `<p class="empty">Le partite compaiono qui appena registri la prima vittoria.</p>`;
       return;
@@ -2033,6 +2506,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
       }
       state = next;
       save();
+      Sync.push({ type: "clear" });
+      if (state.matches.length) Sync.push({ type: "insert", rows: state.matches });
       applyTheme();
       applySound();
       picked = [];
@@ -2055,6 +2530,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
     const settings = state.settings;
     state = { ...defaultState(), settings };
     save();
+    Sync.push({ type: "clear" });
     picked = [];
     closeModal("#modal-reset");
     destroyCharts();
@@ -2076,7 +2552,55 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
     })
   );
 
-  /* ============================ 17. Avvio ============================ */
+  /* ============================ 17. Sincronizzazione ============================ */
+
+  const Sync = window.BiliardinoSync || { init() {}, push() {}, enabled: false, room: "casa" };
+
+  const SYNC_LABEL = {
+    local: { icon: "fa-mobile-screen", text: "Solo questo dispositivo" },
+    connecting: { icon: "fa-circle-notch fa-spin", text: "Connessione…" },
+    synced: { icon: "fa-cloud-arrow-up", text: "Sincronizzato" },
+    syncing: { icon: "fa-arrows-rotate fa-spin", text: "Invio in corso" },
+    offline: { icon: "fa-cloud-slash", text: "Offline" },
+  };
+
+  function renderSyncStatus(st) {
+    const el = $("#sync");
+    const info = SYNC_LABEL[st.kind] || SYNC_LABEL.local;
+    const pending = st.pending ? ` · ${st.pending} in attesa` : "";
+    el.className = `sync sync--${st.kind}`;
+    el.innerHTML = `<i class="fa-solid ${info.icon}"></i><span>${info.text}${pending}</span>`;
+    el.title = Sync.enabled ? `Stanza "${Sync.room}"` : "Aggiungi le credenziali in config.js per sincronizzare i dispositivi";
+
+    const detail = $("#sync-detail");
+    if (detail) {
+      detail.textContent = Sync.enabled
+        ? `Stanza "${Sync.room}" · ${info.text.toLowerCase()}${pending}`
+        : "Non configurata. Le partite restano su questo dispositivo.";
+    }
+  }
+
+  /**
+   * Arriva un elenco nuovo dal server: sostituisce il nostro.
+   * Se nel frattempo un'altra squadra ha sbloccato un badge, lo festeggiamo
+   * anche qui — ma non al primo caricamento, o partirebbero venti modali.
+   */
+  let firstSync = true;
+
+  function onRemote(rows) {
+    const before = computeStats();
+    state.matches = rows;
+    save();
+    const after = computeStats();
+    renderAll();
+
+    if (!firstSync && !document.hidden && badgeQueue.length === 0) {
+      if (queueNewBadges(before, after)) setTimeout(showNextBadge, 300);
+    }
+    firstSync = false;
+  }
+
+  /* ============================ 18. Avvio ============================ */
 
   function renderAll() {
     const stats = computeStats();
@@ -2091,6 +2615,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   applySound();
   renderRod();
   renderAll();
+  Sync.init({ onRemote, onStatus: renderSyncStatus });
 })();
 
 </script>

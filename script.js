@@ -75,8 +75,20 @@
 
   /* ============================ 2. Salvataggio ============================ */
 
+  /** Identificativo di una partita. Generato sul dispositivo che la crea,
+      così la riga sopravvive al viaggio verso il server e al ritorno. */
+  const uid = () =>
+    crypto.randomUUID
+      ? crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+        });
+
+  const newMatch = (winner, ts) => ({ id: uid(), winner, loser: rivalOf(winner), ts: ts || Date.now() });
+
   const defaultState = () => ({
-    matches: [], // { winner, loser, ts }
+    matches: [], // { id, winner, loser, ts }
     settings: { theme: "dark", sound: true },
   });
 
@@ -110,7 +122,7 @@
     const matches = Array.isArray(data.matches) ? data.matches : [];
     base.matches = matches
       .filter((m) => m && TEAMS.includes(m.winner) && TEAMS.includes(m.loser) && rivalOf(m.winner) === m.loser)
-      .map((m) => ({ winner: m.winner, loser: m.loser, ts: Number(m.ts) || Date.now() }))
+      .map((m) => ({ id: m.id || uid(), winner: m.winner, loser: m.loser, ts: Number(m.ts) || Date.now() }))
       .sort((a, b) => a.ts - b.ts);
 
     if (data.settings) {
@@ -402,13 +414,17 @@
 
   function renderMatchup() {
     const box = $("#matchup");
-    if (picked.length !== 2) { box.hidden = true; return; }
+    if (picked.length !== 2) { box.hidden = true; $("#bulk-card").hidden = true; return; }
 
     const red = teamId(picked[0], picked[1]);
     const blue = rivalOf(red);
     const stats = computeStats();
 
     box.hidden = false;
+    $("#bulk-card").hidden = false;
+    $("#bulk-red-tag").textContent = red;
+    $("#bulk-blue-tag").textContent = blue;
+    updateBulkPreview();
     $("#red-names").textContent = red;
     $("#blue-names").textContent = blue;
     $("#red-record").textContent = `${stats[red].wins} vinte · ${stats[red].losses} perse`;
@@ -425,26 +441,31 @@
 
   /* ============================ 9. Registrare una vittoria ============================ */
 
-  function recordWin(winner, colorName) {
-    const loser = rivalOf(winner);
-
-    const before = computeStats();
-    state.matches.push({ winner, loser, ts: Date.now() });
-    save();
-    const after = computeStats();
-
-    // Quali badge sono comparsi con questa partita?
+  /** Confronta i badge prima e dopo una modifica e riempie la coda di quelli nuovi. */
+  function queueNewBadges(before, after) {
     badgeQueue = [];
     TEAMS.forEach((t) => {
-      const fresh = after[t].badges.filter((b) => !before[t].badges.includes(b));
-      fresh.forEach((b) => badgeQueue.push({ team: t, badgeId: b }));
+      after[t].badges
+        .filter((b) => !before[t].badges.includes(b))
+        .forEach((b) => badgeQueue.push({ team: t, badgeId: b }));
     });
+    return badgeQueue.length;
+  }
+
+  function recordWin(winner, colorName) {
+    const before = computeStats();
+    const m = newMatch(winner);
+    state.matches.push(m);
+    save();
+    Sync.push({ type: "insert", rows: [m] });
+
+    const found = queueNewBadges(before, computeStats());
 
     goalFlash(winner, colorName);
     Sound.goal();
     renderAll();
 
-    if (badgeQueue.length) setTimeout(showNextBadge, 1150);
+    if (found) setTimeout(showNextBadge, 1150);
     else toast(`Vittoria registrata: ${winner}`, "fa-futbol");
   }
 
@@ -465,6 +486,109 @@
       btn.style.setProperty("--x", `${((e.clientX - r.left) / r.width) * 100}%`);
       btn.style.setProperty("--y", `${((e.clientY - r.top) / r.height) * 100}%`);
     });
+  });
+
+  /* ============================ 9b. Punteggio già giocato ============================ */
+
+  const bulkRed = $("#bulk-red");
+  const bulkBlue = $("#bulk-blue");
+  const readBulk = (el) => Math.max(0, Math.min(999, Math.floor(Number(el.value) || 0)));
+  const bulkMode = () => document.querySelector('input[name="bulk-mode"]:checked').value;
+
+  /**
+   * Distribuisce le vittorie in ordine alternato invece di metterle tutte in fila.
+   * Un 60-70 diventa una sequenza credibile, non 60 vittorie di fila seguite da 70:
+   * altrimenti i badge "serie" verrebbero regalati da un semplice inserimento.
+   */
+  function interleave(redWins, blueWins, redId, blueId) {
+    const seq = [];
+    let r = 0, b = 0;
+    while (r < redWins || b < blueWins) {
+      const takeRed = b >= blueWins || (r < redWins && redWins - r >= blueWins - b);
+      if (takeRed) { seq.push(redId); r++; } else { seq.push(blueId); b++; }
+    }
+    return seq;
+  }
+
+  function updateBulkPreview() {
+    if (picked.length !== 2) return;
+    const red = teamId(picked[0], picked[1]);
+    const blue = rivalOf(red);
+    const r = readBulk(bulkRed);
+    const b = readBulk(bulkBlue);
+    const el = $("#bulk-preview");
+    const btn = $("#bulk-apply");
+
+    if (r + b === 0) {
+      el.textContent = "Inserisci almeno una vittoria.";
+      btn.disabled = true;
+      btn.style.opacity = "0.5";
+      return;
+    }
+    btn.disabled = false;
+    btn.style.opacity = "1";
+
+    const stats = computeStats();
+    if (bulkMode() === "add") {
+      el.textContent = `Aggiunge ${plural(r, "vittoria", "vittorie")} a ${red} e ${plural(b, "vittoria", "vittorie")} a ${blue}. Nuovo totale: ${stats[red].wins + r}–${stats[blue].wins + b}.`;
+    } else {
+      const old = stats[red].matches;
+      el.textContent = `Sostituisce ${plural(old, "partita", "partite")} già registrate fra queste due coppie con il punteggio ${r}–${b}.`;
+    }
+  }
+
+  function applyBulk() {
+    if (picked.length !== 2) return;
+    const red = teamId(picked[0], picked[1]);
+    const blue = rivalOf(red);
+    const r = readBulk(bulkRed);
+    const b = readBulk(bulkBlue);
+    if (r + b === 0) return;
+
+    const before = computeStats();
+
+    if (bulkMode() === "set") {
+      // Via tutte le partite di questa sfida: restano quelle delle altre coppie.
+      const doomed = state.matches.filter((m) => m.winner === red || m.winner === blue);
+      if (doomed.length) {
+        state.matches = state.matches.filter((m) => m.winner !== red && m.winner !== blue);
+        Sync.push({ type: "delete", ids: doomed.map((m) => m.id) });
+      }
+    }
+
+    // Le partite inserite finiscono prima di adesso, distanziate di mezzo minuto.
+    const seq = interleave(r, b, red, blue);
+    const end = Date.now();
+    const rows = seq.map((winner, i) => newMatch(winner, end - (seq.length - i) * 30000));
+    state.matches.push(...rows);
+    state.matches.sort((a, b2) => a.ts - b2.ts);
+    save();
+    Sync.push({ type: "insert", rows });
+
+    const found = queueNewBadges(before, computeStats());
+
+    bulkRed.value = 0;
+    bulkBlue.value = 0;
+    Sound.goal();
+    renderAll();
+
+    if (found) setTimeout(showNextBadge, 600);
+    else toast(`Punteggio registrato: ${r}–${b}`, "fa-list-ol");
+  }
+
+  [bulkRed, bulkBlue].forEach((el) => el.addEventListener("input", updateBulkPreview));
+  $$('input[name="bulk-mode"]').forEach((el) => el.addEventListener("change", () => { Sound.click(); updateBulkPreview(); }));
+  $("#bulk-apply").addEventListener("click", applyBulk);
+
+  /* ---- Annulla l'ultima partita ---- */
+  $("#undo").addEventListener("click", () => {
+    const last = state.matches.pop();
+    if (!last) return;
+    save();
+    Sync.push({ type: "delete", ids: [last.id] });
+    Sound.click();
+    renderAll();
+    toast(`Annullata: vittoria di ${last.winner}`, "fa-rotate-left");
   });
 
   /* ============================ 10. Dashboard ============================ */
@@ -650,6 +774,7 @@
   function renderFeed() {
     const feed = $("#feed");
     const last = [...state.matches].reverse().slice(0, 10);
+    $("#undo").hidden = state.matches.length === 0;
     if (!last.length) {
       feed.innerHTML = `<p class="empty">Le partite compaiono qui appena registri la prima vittoria.</p>`;
       return;
@@ -849,6 +974,8 @@
       }
       state = next;
       save();
+      Sync.push({ type: "clear" });
+      if (state.matches.length) Sync.push({ type: "insert", rows: state.matches });
       applyTheme();
       applySound();
       picked = [];
@@ -871,6 +998,7 @@
     const settings = state.settings;
     state = { ...defaultState(), settings };
     save();
+    Sync.push({ type: "clear" });
     picked = [];
     closeModal("#modal-reset");
     destroyCharts();
@@ -892,7 +1020,55 @@
     })
   );
 
-  /* ============================ 17. Avvio ============================ */
+  /* ============================ 17. Sincronizzazione ============================ */
+
+  const Sync = window.BiliardinoSync || { init() {}, push() {}, enabled: false, room: "casa" };
+
+  const SYNC_LABEL = {
+    local: { icon: "fa-mobile-screen", text: "Solo questo dispositivo" },
+    connecting: { icon: "fa-circle-notch fa-spin", text: "Connessione…" },
+    synced: { icon: "fa-cloud-arrow-up", text: "Sincronizzato" },
+    syncing: { icon: "fa-arrows-rotate fa-spin", text: "Invio in corso" },
+    offline: { icon: "fa-cloud-slash", text: "Offline" },
+  };
+
+  function renderSyncStatus(st) {
+    const el = $("#sync");
+    const info = SYNC_LABEL[st.kind] || SYNC_LABEL.local;
+    const pending = st.pending ? ` · ${st.pending} in attesa` : "";
+    el.className = `sync sync--${st.kind}`;
+    el.innerHTML = `<i class="fa-solid ${info.icon}"></i><span>${info.text}${pending}</span>`;
+    el.title = Sync.enabled ? `Stanza "${Sync.room}"` : "Aggiungi le credenziali in config.js per sincronizzare i dispositivi";
+
+    const detail = $("#sync-detail");
+    if (detail) {
+      detail.textContent = Sync.enabled
+        ? `Stanza "${Sync.room}" · ${info.text.toLowerCase()}${pending}`
+        : "Non configurata. Le partite restano su questo dispositivo.";
+    }
+  }
+
+  /**
+   * Arriva un elenco nuovo dal server: sostituisce il nostro.
+   * Se nel frattempo un'altra squadra ha sbloccato un badge, lo festeggiamo
+   * anche qui — ma non al primo caricamento, o partirebbero venti modali.
+   */
+  let firstSync = true;
+
+  function onRemote(rows) {
+    const before = computeStats();
+    state.matches = rows;
+    save();
+    const after = computeStats();
+    renderAll();
+
+    if (!firstSync && !document.hidden && badgeQueue.length === 0) {
+      if (queueNewBadges(before, after)) setTimeout(showNextBadge, 300);
+    }
+    firstSync = false;
+  }
+
+  /* ============================ 18. Avvio ============================ */
 
   function renderAll() {
     const stats = computeStats();
@@ -907,4 +1083,5 @@
   applySound();
   renderRod();
   renderAll();
+  Sync.init({ onRemote, onStatus: renderSyncStatus });
 })();

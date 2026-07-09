@@ -32,30 +32,36 @@
   --shadow-l: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
 }
 
-/* Tema scuro (predefinito): spogliatoio a luci spente */
+/* Tema scuro (predefinito): il tavolo al buio, una lampada sopra */
 [data-theme="dark"] {
-  --bg: #07100a;
-  --bg-2: #0b1a10;
+  --bg: #0a0c0b;
+  --bg-2: #101614;
+  --bg-3: #070908;
   --glass: rgba(255, 255, 255, 0.045);
   --glass-2: rgba(255, 255, 255, 0.075);
   --stroke: rgba(255, 255, 255, 0.09);
   --stroke-strong: rgba(255, 255, 255, 0.16);
   --text: #eef3ee;
   --text-dim: #9aa79d;
-  --grass-line: rgba(255, 255, 255, 0.05);
+  --spot: rgba(126, 199, 148, 0.13);
+  --vignette: rgba(0, 0, 0, 0.62);
+  --grain: 0.055;
 }
 
-/* Tema chiaro: campo a mezzogiorno */
+/* Tema chiaro: sala giochi con le finestre aperte */
 [data-theme="light"] {
-  --bg: #f2f5f1;
-  --bg-2: #e6ebe4;
+  --bg: #eef1ec;
+  --bg-2: #e3e8e0;
+  --bg-3: #dfe4dc;
   --glass: rgba(255, 255, 255, 0.72);
   --glass-2: rgba(255, 255, 255, 0.92);
   --stroke: rgba(12, 30, 18, 0.1);
   --stroke-strong: rgba(12, 30, 18, 0.2);
   --text: #0f1c13;
   --text-dim: #5a6b5f;
-  --grass-line: rgba(27, 94, 32, 0.06);
+  --spot: rgba(27, 94, 32, 0.12);
+  --vignette: rgba(20, 40, 26, 0.16);
+  --grain: 0.03;
 }
 
 /* ------------------------------ 2. Reset ------------------------------ */
@@ -63,27 +69,40 @@
 
 html { scroll-behavior: smooth; }
 
+/* Lo sfondo è una sola cosa: un cono di luce che cade sul tavolo.
+   Niente bagliori rossi e blu ai lati — sporcavano i colori delle squadre. */
 body {
   min-height: 100dvh;
   font-family: var(--font-body);
   color: var(--text);
   background:
-    radial-gradient(1200px 700px at 15% -10%, rgba(229, 57, 53, 0.14), transparent 60%),
-    radial-gradient(1100px 700px at 90% 0%, rgba(30, 136, 229, 0.14), transparent 60%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    radial-gradient(1500px 900px at 50% -18%, var(--spot), transparent 68%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 48%, var(--bg-3) 100%);
   background-attachment: fixed;
   transition: background 0.4s var(--ease), color 0.4s var(--ease);
   overflow-x: hidden;
 }
 
-/* Righe del prato, appena percettibili */
+/* Grana: il feltro del campo. Rende il fondo materico invece che piatto. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(90deg, transparent 0 68px, var(--grass-line) 68px 136px);
   z-index: 0;
+  pointer-events: none;
+  opacity: var(--grain);
+  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Vignettatura: gli angoli restano in ombra, l'occhio va al centro. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 34%, transparent 42%, var(--vignette) 100%);
 }
 
 img, svg { display: block; }
@@ -173,7 +192,33 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 }
 .tab i { font-size: 0.82rem; }
 
-.topbar__actions { display: flex; gap: 8px; }
+.topbar__actions { display: flex; gap: 8px; align-items: center; }
+
+/* Indicatore di sincronizzazione: discreto, ma sempre visibile */
+.sync {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  white-space: nowrap;
+}
+.sync i { font-size: 0.72rem; }
+.sync--synced { color: #6fcf8f; border-color: rgba(111, 207, 143, 0.3); }
+.sync--syncing, .sync--connecting { color: var(--gold); border-color: rgba(245, 197, 66, 0.3); }
+.sync--offline { color: var(--red); border-color: rgba(229, 57, 53, 0.35); }
+
+.sync-detail {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--glass-2);
+  border: 1px solid var(--stroke);
+}
 
 .icon-btn {
   width: 42px; height: 42px;
@@ -478,6 +523,62 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   transition: opacity 0.3s;
 }
 .win-btn:hover::after { opacity: 1; }
+
+/* ------------------------------ 8b. Punteggio già giocato ------------------------------ */
+.bulk { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+
+.bulk__side {
+  display: grid; gap: 8px; justify-items: center;
+  padding: 18px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+  transition: border-color var(--fast);
+}
+.bulk__side:focus-within { border-color: var(--stroke-strong); }
+.bulk__side--red { border-top: 2px solid var(--red); }
+.bulk__side--blue { border-top: 2px solid var(--blue); }
+
+.bulk__tag { font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); }
+.bulk__side--red .bulk__tag { color: var(--red); }
+.bulk__side--blue .bulk__tag { color: var(--blue); }
+
+.bulk__side input {
+  width: 100%;
+  padding: 6px 0;
+  text-align: center;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  line-height: 1;
+  color: var(--text);
+  -moz-appearance: textfield;
+}
+.bulk__side input::-webkit-outer-spin-button,
+.bulk__side input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.bulk__dash { font-family: var(--font-display); font-size: 2rem; color: var(--text-dim); }
+
+.bulk__modes { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 12px; }
+.mode {
+  flex: 1; min-width: 190px;
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--stroke);
+  background: var(--glass);
+  cursor: pointer;
+  transition: border-color var(--fast), background var(--fast);
+}
+.mode:hover { border-color: var(--stroke-strong); }
+.mode:has(input:checked) { border-color: var(--gold); background: rgba(245, 197, 66, 0.08); }
+.mode input { accent-color: var(--gold); margin-top: 3px; }
+.mode strong { display: block; font-size: 0.88rem; font-weight: 600; }
+.mode span { font-size: 0.76rem; color: var(--text-dim); line-height: 1.45; }
+
+.bulk__preview { font-size: 0.8rem; color: var(--text-dim); margin-top: 12px; line-height: 1.5; }
 
 /* ------------------------------ 9. Feed ------------------------------ */
 .feed { list-style: none; display: grid; gap: 8px; }
@@ -851,11 +952,15 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
   .tab span { display: none; }
   .tab { padding: 10px 14px; }
   .tab.is-active { padding: 9px 13px; }
+  .sync span { display: none; }
+  .sync { padding: 12px; }
   .rod { grid-template-columns: repeat(2, 1fr); padding-top: 12px; }
   .rod::before { display: none; }
   .tools { width: 100%; }
   .field { flex: 1; }
   .toasts { left: 16px; right: 16px; justify-items: stretch; }
+  .bulk { grid-template-columns: 1fr; }
+  .bulk__dash { display: none; }
 }
 
 /* ------------------------------ 20. Accessibilità ------------------------------ */

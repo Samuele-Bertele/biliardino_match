@@ -44,6 +44,7 @@
   </nav>
 
   <div class="topbar__actions">
+    <span class="sync" id="sync"><i class="fa-solid fa-mobile-screen"></i><span>Solo questo dispositivo</span></span>
     <button class="icon-btn" id="sound-toggle" title="Attiva o disattiva i suoni" aria-pressed="true">
       <i class="fa-solid fa-volume-high"></i>
     </button>
@@ -154,10 +155,46 @@
       </div>
     </div>
 
-    <div class="card" id="recent-card">
+    <div class="card" id="bulk-card" hidden>
       <div class="card__head">
-        <h2>Ultime partite</h2>
-        <p class="card__hint">Le dieci più recenti</p>
+        <h2>Avete già giocato?</h2>
+        <p class="card__hint">Scrivi il punteggio complessivo invece di premere i pulsanti una partita alla volta.</p>
+      </div>
+
+      <div class="bulk">
+        <label class="bulk__side bulk__side--red">
+          <span class="bulk__tag" id="bulk-red-tag">Rossa</span>
+          <input type="number" id="bulk-red" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Vittorie della squadra rossa" />
+        </label>
+        <span class="bulk__dash" aria-hidden="true">–</span>
+        <label class="bulk__side bulk__side--blue">
+          <span class="bulk__tag" id="bulk-blue-tag">Blu</span>
+          <input type="number" id="bulk-blue" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Vittorie della squadra blu" />
+        </label>
+      </div>
+
+      <div class="bulk__modes">
+        <label class="mode">
+          <input type="radio" name="bulk-mode" value="add" checked />
+          <span><strong>Aggiungi al totale</strong><span>Somma queste vittorie a quelle già registrate.</span></span>
+        </label>
+        <label class="mode">
+          <input type="radio" name="bulk-mode" value="set" />
+          <span><strong>Imposta come totale</strong><span>Cancella le partite precedenti fra queste due coppie e tiene solo questo punteggio.</span></span>
+        </label>
+      </div>
+
+      <button class="gold-btn" id="bulk-apply"><i class="fa-solid fa-plus"></i> Registra il punteggio</button>
+      <p class="bulk__preview" id="bulk-preview">Inserisci almeno una vittoria.</p>
+    </div>
+
+    <div class="card" id="recent-card">
+      <div class="card__head card__head--tools">
+        <div>
+          <h2>Ultime partite</h2>
+          <p class="card__hint">Le dieci più recenti</p>
+        </div>
+        <button class="ghost-btn" id="undo" hidden><i class="fa-solid fa-rotate-left"></i> Annulla l'ultima</button>
       </div>
       <ul class="feed" id="feed"></ul>
     </div>
@@ -265,6 +302,15 @@
         </div>
       </article>
 
+      <article class="card">
+        <div class="card__head">
+          <h2>Sincronizzazione</h2>
+          <p class="card__hint">Le partite scritte su un dispositivo compaiono subito sugli altri</p>
+        </div>
+        <p class="sync-detail" id="sync-detail">Non configurata.</p>
+        <p class="card__hint" style="margin-top:12px">Tema e suoni restano invece impostazioni di questo dispositivo.</p>
+      </article>
+
       <article class="card card--danger">
         <div class="card__head">
           <h2>Cancella tutto</h2>
@@ -286,7 +332,7 @@
   <div class="modal__box">
     <span class="modal__icon modal__icon--danger"><i class="fa-solid fa-triangle-exclamation"></i></span>
     <h3>Azzerare tutte le statistiche?</h3>
-    <p>Perderai <strong id="reset-count">0 partite</strong> e tutti i badge sbloccati. Esporta prima un JSON se vuoi conservarle.</p>
+    <p>Perderai <strong id="reset-count">0 partite</strong> e tutti i badge sbloccati, <strong>su ogni dispositivo collegato</strong>. Esporta prima un JSON se vuoi conservarle.</p>
     <div class="modal__actions">
       <button class="ghost-btn" data-close>Annulla</button>
       <button class="danger-btn" id="reset-confirm">Azzera tutto</button>
@@ -310,6 +356,9 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
